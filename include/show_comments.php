@@ -54,6 +54,9 @@
 
       $RawAuthor = $Comment['author'];
       $CommentBody = PosterSanitizeHtml ($Comment['body'], $AllowedTags ?? '');
+      if (stripos ($CommentBody, '<br') === false && stripos ($CommentBody, '<p') === false) {
+        $CommentBody = nl2br ($CommentBody);
+      }
 
       if (isset ($Users[$RawAuthor])) {
         $CommentAuthorLogin = $RawAuthor;

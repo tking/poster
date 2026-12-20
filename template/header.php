@@ -15,8 +15,14 @@
 
             <header id="header">
                 <div class="header-inner">
-                    <h1><a href="<$BlogUrl$>"><$BlogTitle$></a></h1>
-                    <p class="blog-description"><$BlogDescription$></p>
+                    <div class="header-brand">
+                        <h1><a href="<$BlogUrl$>"><$BlogTitle$></a></h1>
+                        <p class="blog-description"><$BlogDescription$></p>
+                    </div>
+                    <nav class="header-nav" aria-label="Primary">
+                        <a class="header-pill" href="<$BlogUrl$>">Posts</a>
+                        <a class="header-pill" href="<$BlogRoot$>feed/rss.php">RSS Feed</a>
+                    </nav>
                 </div>
             </header>
 

@@ -1,15 +1,17 @@
 <form class="comment-form" method="post" action="<$CommentFormAction$>">
-    <div class="form-row">
-        <label for="name">Name</label>
-        <input type="text" id="name" name="name" value="<$UserName$>" autocomplete="name" />
+    <div class="form-grid">
+        <div class="form-row">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" value="<$UserName$>" placeholder="Your name" autocomplete="name" />
+        </div>
+        <div class="form-row">
+            <label for="link">Website <span class="field-hint">(optional)</span></label>
+            <input type="url" id="link" name="link" value="<$UserLink$>" placeholder="https://example.com" autocomplete="url" />
+        </div>
     </div>
     <div class="form-row">
-        <label for="link">Website</label>
-        <input type="url" id="link" name="link" value="<$UserLink$>" autocomplete="url" />
-    </div>
-    <div class="form-row">
-        <label for="body">Comment</label>
-        <textarea id="body" name="body" rows="7" cols="50" required="required"></textarea>
+        <label for="body">Comment <span class="required-mark" aria-hidden="true">*</span></label>
+        <textarea id="body" name="body" rows="6" cols="50" placeholder="Share your thoughts..." required="required"></textarea>
     </div>
 <$CaptchaForm$>
     <div class="form-actions">

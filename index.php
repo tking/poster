@@ -51,7 +51,7 @@
   /* Set default values if the user is not logged in */
   if (!isset ($UserLogin)) {
     $UserName = '';
-    $UserLink = 'http://';
+    $UserLink = '';
   }
 
   /* Someone is posting a comment or a trackback: save it */
