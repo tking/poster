@@ -108,12 +108,12 @@
         }
         else {
           if ($AuthorLink === '' || $AuthorLink === 'http://') {
-            $AuthorLink = CreateBlogLink ('comment=' . $PostId . '#_' . $CommentId);
+            $AuthorLink = str_replace ('&amp;', '&', CreateBlogLink ('comment=' . $PostId . '#_' . $CommentId));
           }
           else {
             $AuthorLink = PosterSanitizeUrl ($AuthorLink, false);
             if ($AuthorLink === '') {
-              $AuthorLink = CreateBlogLink ('comment=' . $PostId . '#_' . $CommentId);
+              $AuthorLink = str_replace ('&amp;', '&', CreateBlogLink ('comment=' . $PostId . '#_' . $CommentId));
             }
           }
 

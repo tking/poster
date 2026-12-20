@@ -52,16 +52,16 @@
       );
     }
 
-    $PostAuthorLogin = PosterEscapeHtml ($Author['login']);
+    $PostAuthorLogin = $Author['login'];
     $PostAuthorName = PosterEscapeHtml ($Author['name']);
     $PostAuthorLink = PosterEscapeHtml (PosterSanitizeUrl ($Author['link'], true));
     $PostAuthorPermalink = CreateBlogLink ('author=' . rawurlencode ($Author['login']));
 
     $CatKey = $Post['category'];
-    $PostCategoryShort = PosterEscapeHtml ($CatKey);
+    $PostCategoryShort = $CatKey;
     $PostCategoryLabel = $CatKey;
     if (isset ($Categories[$CatKey])) {
-      $PostCategoryShort = PosterEscapeHtml ($Categories[$CatKey]['short']);
+      $PostCategoryShort = $Categories[$CatKey]['short'];
       if ($Categories[$CatKey]['long'] !== '') {
         $PostCategoryLabel = $Categories[$CatKey]['long'];
       }

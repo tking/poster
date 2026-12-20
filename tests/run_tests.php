@@ -194,6 +194,30 @@
   ));
   AssertSame ('<$PostBody$>|BODY', $Rendered, 'TagsReplace avoids double substitution');
 
+  $ArchiveRendered = TagsReplace ('<$ArchivePermalink$>|<$ArchivePostsNumber$>', array (
+    'a.year'  => '2024',
+    'a.month' => '01',
+    'a.plink' => 'https://example.org/blog/index.php?archive=202401',
+    'a.p_num' => 3,
+  ));
+  AssertSame ('https://example.org/blog/index.php?archive=202401|3', $ArchiveRendered, 'Archive tags replace cleanly');
+
+  $CommentRendered = TagsReplace ('<$CommentPermalink$>', array (
+    'c.plink' => 'https://example.org/blog/index.php?comment=20240101120000#_20240101120500',
+  ));
+  AssertSame ('https://example.org/blog/index.php?comment=20240101120000#_20240101120500', $CommentRendered, 'Comment permalink tag replaces cleanly');
+
+  $CategoryRendered = TagsReplace ('<$CategoryPermalink$>', array (
+    'c.plink' => 'https://example.org/blog/index.php?category=general',
+  ));
+  AssertSame ('https://example.org/blog/index.php?category=general', $CategoryRendered, 'Category permalink tag replaces cleanly');
+
+  $AuthorRendered = TagsReplace ('<$AuthorPermalink$>|<$AuthorPostsNumber$>', array (
+    'a.plink' => 'https://example.org/blog/index.php?author=daywalker',
+    'a.p_num' => 5,
+  ));
+  AssertSame ('https://example.org/blog/index.php?author=daywalker|5', $AuthorRendered, 'Author tags replace cleanly');
+
   require ($RepoRoot . 'include/show_post.php');
   LockedFileWrite (
     $TmpRoot . 'data/' . $PostId . '/post',

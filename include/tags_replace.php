@@ -129,7 +129,7 @@
       'p.t_num'          => '<$PostTrackbacksNumber$>',
       'p.id'             => '<$PostId$>',
       'c.body'           => '<$CommentBody$>',
-      'c.plink'          => '<$CommentPermalink$>',
+      'c.plink'          => array ('<$CommentPermalink$>', '<$CategoryPermalink$>'),
       'c.a_name'         => '<$CommentAuthorName$>',
       'c.a_link'         => '<$CommentAuthorLink$>',
       'c.a_plink'        => '<$CommentAuthorPermalink$>',
@@ -154,22 +154,27 @@
       't.sec'            => '<$TrackbackSecond$>',
       'a.year'           => '<$ArchiveYear$>',
       'a.month'          => '<$ArchiveMonth$>',
-      'a.plink'          => '<$ArchivePermalink$>',
-      'a.p_num'          => '<$ArchivePostsNumber$>',
+      'a.plink'          => array ('<$ArchivePermalink$>', '<$AuthorPermalink$>'),
+      'a.p_num'          => array ('<$ArchivePostsNumber$>', '<$AuthorPostsNumber$>'),
       'c.name'           => '<$CategoryName$>',
-      'c.plink'          => '<$CategoryPermalink$>',
       'c.p_num'          => '<$CategoryPostsNumber$>',
       'a.name'           => '<$AuthorName$>',
       'a.link'           => '<$AuthorLink$>',
-      'a.plink'          => '<$AuthorPermalink$>',
-      'a.p_num'          => '<$AuthorPostsNumber$>',
       'f.captcha_image'  => '<$CaptchaImage$>',
       'f.captcha_secret' => '<$CaptchaSecret$>',
     );
 
-    foreach ($TagMap as $Key => $Tag) {
+    foreach ($TagMap as $Key => $Tags) {
       if (isset ($V[$Key])) {
-        $Replacements[$Tag] = (string) $V[$Key];
+        $Value = (string) $V[$Key];
+        if (is_array ($Tags)) {
+          foreach ($Tags as $Tag) {
+            $Replacements[$Tag] = $Value;
+          }
+        }
+        else {
+          $Replacements[$Tags] = $Value;
+        }
       }
     }
 
