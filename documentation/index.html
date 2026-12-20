@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+    <head>
+        <title>Poster _ Documentation</title>
+        <meta http-equiv="content-type" content="text/html; charset=utf-8" />
+        <link rel="stylesheet" type="text/css" href="documentation.css" />
+    </head>
+
+    <body>
+
+        <div id="header">
+            <strong>Poster</strong> _ Documentation
+        </div>
+
+        <hr class="hidden" />
+        <div class="clear"></div>
+
+        <div id="content_container_full">
+            <div id="content">
+
+                <h1>Table of contents</h1>
+
+                <ul>
+                    <li><a href="#introduction">Introduction</a></li>
+                    <li><a href="#installation">Installation</a></li>
+                    <li><a href="#permalinks">Permalinks</a></li>
+                    <li><a href="#users">Users</a></li>
+                    <li><a href="#categories">Categories</a></li>
+                    <li><a href="#comments">Comments</a></li>
+                    <li><a href="#trackbacks">Trackbacks</a></li>
+                    <li><a href="#template">Template</a></li>
+                    <li><a href="#spam_filters">Spam filters</a></li>
+                    <li><a href="#feeds">Feeds</a></li>
+                    <li><a href="#known_bugs">Known bugs</a></li>
+                    <li><a href="#upgrading">Upgrading</a></li>
+                    <li><a href="#contact_me">Contact me</a></li>
+                </ul>
+
+                <h1><a name="introduction">Introduction</a></h1>
+
+                <p>Poster is a blog engine written in
+<acronym title="PHP Hypertext Preprocessor">PHP</acronym>. Unlike most
+similar applications, Poster doesn't require a database to work, so you can
+use it with any host that allows users to run
+<acronym title="PHP Hypertext Preprocessor">PHP</acronym> scripts; virtually
+all paid hosts do, as well as most free ones.</p>
+
+                <p>You can customize Poster to the limit using its flexible
+<a href="#template">templating</a> system, and integrate it into an existing
+site.</p>
+
+                <p>Despite its small size, Poster has most of the features
+you could expect from a modern blog engine; you can manage your blog from
+everywhere using its web interface, which is based on valid
+<acronym title="Extensible Hypertext Markup Language">XHTML</acronym> 1.1
+and <acronym title="Cascading Style Sheet">CSS</acronym>.</p>
+
+                <p>Poster is designed to be elegant, fast, easy to use, and
+it's Free Software (free as in speech), so you can use it without charge and
+modify it to fit your needs.</p>
+
+                <h1><a name="installation">Installation</a></h1>
+
+                <p>Installing Poster is really simple. First, upload the
+whole content of the tarball to your site, then make sure the directory you
+uploaded the files into is writable by
+<acronym title="PHP Hypertext Preprocessor">PHP</acronym> (the setup will
+check this for you; if unsure, <code>chmod</code> it 0777).</p>
+
+                <p>Then point your browser to <code>setup/index.php</code>
+and follow the instructions. If you are upgrading from an older version of
+Poster, you may need to perform additional actions. See the
+<a href="#upgrading">upgrading</a> section for more details.</p>
+
+                <p><strong>When you are finished installing, you should
+remove the <code>setup/</code> directory and restore the original permissions
+of the install directory.</strong> Please note removing the
+<code>setup/</code> directory and its whole content is really important for
+security reasons: if you don't remove the installation scripts, everyone will
+be able to gain full access to your blog and edit/delete all your data.</p>
+
+                <h1><a name="permalinks">Permalinks</a></h1>
+
+                <p>A blog is structured in a way that the index (the page you
+see when you point your browser to the blog's
+<acronym title="Uniform Resource Locator">URL</acronym>) changes everytime
+you write a new post, and old posts disappear soon from the index. Therefore
+there is the need of a way to link directly to a post, so you can read it
+everytime you want without going throught the whole blog: this kind of link
+is called permalink, that is, an
+<acronym title="Uniform Resource Locator">URL</acronym> which is unique to
+the post and is valid as long as the post is not deleted.</p>
+
+                <p>A permalink to a post is an
+<acronym title="Uniform Resource Locator">URL</acronym> similar to
+<code>http://something/index.php?post=POST_ID</code>, where
+<code>POST_ID</code> is the post's ID, but there are many other types of
+permalinks available in Poster &ndash; for comments, trackbacks, categories
+and authors: this type of permalinks will be described in the relative
+sections.</p>
+
+                <p>Anyway, you don't have to care too much about this stuff,
+since permalinks are automatically generated by Poster and can be inserted in
+your template using tags (see <a href="#template">template</a>).</p>
+
+                <h1><a name="users">Users</a></h1>
+
+                <p>Poster can handle different users on a single blog. Each
+user has a set of permissions to define exactly which actions the user is
+allowed to perform. If an user has enough permissions to edit other users, he
+can also change that user's permissions, but nobody can change his own
+permissions.</p>
+
+                <p><strong>The permissions needed to create/edit/delete
+users and to edit the configuration should be given only to people you trust,
+or even better, to nobody except you.</strong> Each user has a login and a
+password: the login is used to generate the permalink to that user's posts,
+and must be a single lower&ndash;case word. The name of the user can contain
+spaces and strange characters, while the link is usually the
+<acronym title="Uniform Resource Locator">URL</acronym> of the user's site or
+main blog.
+
+                <p>The permalink to see all the posts written by an author is
+in the form <code>http://something/index.php?author=AUTHOR_LOGIN</code>, where
+<code>AUTHOR_LOGIN</code> is the login of the user.</p>
+
+                <h1><a name="categories">Categories</a></h1>
+
+                <p>You can create different categories to sort your posts.
+Each category has a short name (which is used in category permalinks and must
+be a single, lower&ndash;case word) and a long name, which can contain also
+strange characters and be more descriptive. The default category, "General",
+cannot be deleted.</p>
+
+                <p>The permalink to a category is something like
+<code>http://something/index.php?category=CATEGORY_SHORT_NAME</code>, where
+<code>CATEGORY_SHORT_NAME</code> is replaced with the category's short
+name.</p>
+
+                <h1><a name="comments">Comments</a></h1>
+
+                <p>Comments to a post can be done by anyone, given you have
+enabled comments for that post. If no name is given while posting a comment,
+the default user "anonymous" is considered the author of the comment. If the
+comment is posted by a logged user, the form is automatically filled with the
+user's info.</p>
+
+                <p>The "Preserve linebreaks" checkbox is used to keep the
+comment's formatting: if this box is checked, every line break is converted
+into a <code>&lt;br /&gt;</code> tag while saving the comment (this option is
+active in Poster's default template starting since version 1.0.7).</p>
+
+                <p>You can use any
+<acronym title="Hypertext Markup Language">HTML</acronym> tag inside a
+comment, provided it is part of the list of allowed tags.</p>
+
+                <p>The permalink to a comment is in the form
+<code>http://something/index.php?comment=POST_ID#_COMMENT_ID</code>, where
+<code>POST_ID</code> is the ID of the post the comment refers to, and
+<code>COMMENT_ID</code> is the ID of the comment itself.</p>
+
+                <h1><a name="trackbacks">Trackbacks</a></h1>
+
+                <p>When you write a post, you can chose if that post should
+recieve trackbacks or not. You can also send pings to other blogs when you
+write a post.</p>
+
+                <p>There is a form people can use to send pings to the
+post &ndash; this is useful if they are using a blogging application unable
+to send pings or if the person sending a pingbacks wrote a page on his site
+rather than a post on his blog (note: this form is commented out in the
+default template starting from Poster 1.0.7).</p>
+
+                <p>A trackback permalink is similar to
+<code>http://something/index.php?trackback=POST_ID#_TRACKBACK_ID</code>,
+where <code>POST_ID</code> is the ID of the post the trackback refers to, and
+<code>TRACKBACK_ID</code> is the ID of the trackback itself.</p>
+
+                <h1><a name="template">Template</a></h1>
+
+                <p>Poster uses a modular templating system were each part of
+the blog has his own template file. This allows a great amount of
+flexibility, and allows you to integrate a Poster blog in an existing site
+without too much effort.</p>
+
+                <p>The markup code contained in the template file is inserted
+in the correct place after replacing any known tag with the current value of
+the corresponding variable; tags are essentialy placeholders mapped
+one&ndash;on&ndash;one on variables containing pieces of information you can
+display, and are in the form <code>&lt;$SomeThing$&gt;</code>.</p>
+
+                <p>Each template file is a
+<acronym title="PHP Hypertext Preprocessor">PHP</acronym> script, so you can
+insert <acronym title="PHP Hypertext Preprocessor">PHP</acronym> code inside
+a template file and that code will be executed on the fly <em>before</em>
+replacing tags. An example of this is in <code>template/archive.php</code> in
+the default template, where
+<acronym title="PHP Hypertext Preprocessor">PHP</acronym> code is used in
+order to print the name of the month.</p>
+
+                <p>You can edit your blog's appearance using only
+<acronym title="Hypertext Markup Language">HTML</acronym> if you're not a
+<acronym title="PHP Hypertexy Preprocessor">PHP</acronym> programmer, but
+people with <acronym title="PHP Hypertext Preprocessor">PHP</acronym>
+knowledge will get the best out of Poster's templating system. If you want to
+learn more about Poster's templating system, you can read the
+<a href="template.html">template reference</a>.</p>
+
+                <h1><a name="spam_filters">Spam filters</a></h1>
+
+                <p>Poster features two different spam filters: a blacklist
+based one, and a CAPTCHA based one. They can both be enabled at the same
+time, providing extra security.</p>
+
+                <p>The blacklist based filter is effective against spam with
+recurring patterns: for example, you can block the word "viagra" if you get
+a lot of spam containing that word. The blacklist filter uses
+<acronym title="Pratical Extraction and Report Language">Perl</acronym>
+regular expressions that are matched case&ndash;insensitively against the
+comment's body. If any of the blacklisted expression matches, the comment is
+rejected.</p>
+
+                <p>The CAPTCHA filter provides a simple yet effective way of
+blocking spam; the downside is that it breaks compatibility with textual
+browsers, and is not accessible for the visually impaired. You can customize
+the colors of the CAPTCHA image to match your template.</p>
+
+                <p>Proably the most effective way to block spam is to disable
+comments and trackbacks for every post except the lastest one. This approach
+may not be feasible for everyone, but makes the amount of spam almost drop to
+zero.</p>
+
+                <h1><a name="feeds">Feeds</a></h1>
+
+                <p>There is an
+<acronym title="Really Simple Syndacation">RSS</acronym> 2.0 feed placed in
+<code>feed/rss.php</code>. This feed is dynamically generated when you
+request it, and can be used to track the blog's updates.</p>
+
+                <p>You can see only the updates in a category or from an
+author, using the same syntax of blog's
+<a href="#permalinks">permalinks</a>.</p>
+
+                <p>I would like to provide also an Atom feed, but I miss the
+needed knowledge about syndacation formats, so any kind of help is really
+appreciated.</p>
+
+                <h1><a name="known_bugs">Known bugs</a></h1>
+
+                <p>If you create a post enabling the "Preserve linebreaks"
+option (which is disabled by default), and you later edit it, you'll find
+that all the linebreaks has been converted into <code>&lt;br /&gt;</code>
+tags. This means you can't enable the option again, unless you want to
+manually delete every <code>&lt;br /&gt;</code> tag present in the post's
+body before saving.</p>
+
+                <h1><a name="upgrading">Upgrading</a></h1>
+
+				<p>A new setting, <code>$TimeOffset</code>, has been
+introduced in this release: if you're upgrading from Poster 1.0.11, you
+can do so easily by replacing the <code>include/</code>, <code>admin/</code>
+and <code>feed/</code> directories, along with the <code>index.php</code>
+file, and then adding the line <code>$TimeOffset = '+0';</code> to your
+<code>config.php</code> file.</p>
+
+                <p>Your data will not be touched at all; however, making a
+backup copy of your <code>data/</code> directory from time to time is
+always advised.</p>
+
+                <h1><a name="contact_me">Contact me</a></h1>
+
+                <p>If you need any kind of help with Poster, if you find a
+bug, if you have an idea for a good feature you wish was present in Poster,
+or for any other Poster&ndash;related stuff, feel free to mail me:
+<a href="mailto:eof@kiyuko.org">eof@kiyuko.org</a>.</p>
+
+            </div>
+        </div>
+
+        <hr class="hidden" />
+        <div class="clear"></div>
+
+        <div id="footer">
+Documentation | <a href="http://kiyuko.org/software/poster">Poster</a> 1.0.12
+        </div>
+    </body>
+</html>
+

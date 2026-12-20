@@ -1,0 +1,16 @@
+This is a list of all the people who contributed to Poster. Kudos to them.
+If you are not on this list but you think you deserve it, just mail me, and
+I'll be sure to add your name.
+
+* Andrea Bolognani <eof@kiyuko.org>
+
+    Lead developer, wrote most of the buggy code ;)
+
+* Thomas King <king@t-king.de>
+
+    Original code for the CAPTCHA filter, some bugfixes.
+
+* Marv Boyes <marvboyes@gmail.com>
+
+    Spell checking and improved English in the documentation, many
+    interesting ideas I still haven't implemented, moral support.

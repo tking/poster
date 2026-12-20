@@ -1,0 +1,150 @@
+Poster 1.0.12 (2009-10-31)
+	* Added a $TimeOffset setting, which allows timestamps to be generated
+	  correctly even when the server is in a different timezone with
+	  respect to the owner of the blog
+
+Poster 1.0.11 (2008-01-10)
+
+	* Fixed a small bug in the trackback template which prevented trackbacks
+	  from being deleted (thanks to Christian Garbs)
+
+Poster 1.0.10 (2007-12-18)
+
+	* Reverted to simple links instead of <button>s, to mantain compatibilty
+	  with Internet Explorer, which doesn't support <button>s properly
+	* The current password is now requested when changing password
+	* Improved the layout of some bits in the admin interface
+	* Fixed a bug which caused the password to reset to the empty string
+	  when editing a user's info (thanks to Christian Garbs)
+
+Poster 1.0.9 (2007-06-17)
+
+	* Integrated the spam filters into the core
+	* Improved setup script, requires only a single step
+	* Added a "Cancel" button in delete confirmation, which brings you back
+	  to the previous page without deleting anything
+	* Separated the CAPTCHA-related part of the comment form into a
+	  specific template file
+	* Renamed the `br' field of the comment form to `preserve_linebreaks'
+	* Added a `preserve_linebreaks' field also when creating and editing
+	  posts, it works just like the one in the comment form
+	* Added better sanity checks in many functions. As a result, a succesful
+	  execution should trigger no warnings
+	* Enabling debug now shows all messages, even warnings, because you
+	  should get no more false positives caused by sloppy coding
+	* Moved the post/comment/trackback parsing code into specific functions
+	* Moved from POSIX regex to Perl regex everywhere (should be a little
+	  faster, and I like Perl regex best anyway)
+	* Improved code readability, more comments on the code
+	* Fixed RSS feed MIME type
+	* Fixed a bug in the pager
+	* Fixed a bug in the post deletion code
+	* Fixed a little bug in the author's list
+	* Fixed some problems with the admin section's XHTML code 
+	* Updated and expanded documentation
+
+Poster 1.0.8 (2006-06-21)
+
+	* Everything should be UTF-8 clean now
+	* Implemented a simple way to remove unwanted HTML tags from comments
+	* Added two hacks to prevent spam. Both are disabled by default
+	* Emphasized everywhere the importance of deleting the setup/ directory
+	* Fixed a bug in the login procedure
+	* Fixed some bugs in the setup scripts
+	* Fixed some implementation details about enabling/disabling responses
+
+Poster 1.0.7 (2006-04-12)
+
+	* Cleaner web interface
+	* Timestamp for a post can be edited
+	* Comments and trackbacks can be enabled/disabled for each post
+	* Improved trackback support (now can send pings)
+	* Handle BlogUrl containing a question mark (not very common, but could
+	  be useful in some situations)
+	* The permalinks are now fully standard-compliant
+	* The trackback form is commented out by default
+	* Partially rewritten template for standards conformance and
+	  compatibility with buggy browsers
+	* Setup checks wether Poster's root dir is writable in the first step
+	* Fixed the archive script, should work correctly now
+	* Fixed a bug which caused problems when someone posted a comment leaving
+	  the `name' field of the comment form empty
+	* Re-wrote the changelog for better readability
+	* Moved license to documentation/COPYING.gz
+
+Poster 1.0.6 (2005-09-07)
+
+	* Arguments passed in a cleaner way
+	* Added support for trackbacks (can only recieve)
+	* New data format
+	* Removed UIDs, logins are used instead
+	* Improved web interface
+	* Better authentication mechanism
+	* New template (valid XHTML 1.1 and CSS)
+	* Added many new template files
+	* Tags are now "English compliant"
+	* Moved RSS 2.0 feed to feed/rss.php
+	* Improved RSS 2.0 feed
+	* Added a pager (thanks to Anchois for the initial code)
+	* New documentation (thanks to Marv Boyes for his support)
+
+Poster 1.0.5 (2005-04-10)
+
+	* PosterAdmin can handle users and categories
+	* Fixed the RSS 2.0 feed -- it now validates and uses the `dc' and
+	  `content' extensions
+	* Improved setup
+	* Probably other changes I forgot
+
+Poster 1.0.5-beta2 (2005-03-14)
+
+	* Added the <$BlogCategories$> and <$BlogAuthors$> tags
+	* PosterAdmin can delete posts and comments
+	* Added RSS 2.0 feed (experimental, doesn't validate)
+	* Wrote some documentation
+
+Poster 1.0.5-beta1 (2005-02-22)
+
+	* Modified the way Poster stores posts and comments
+	* Added the <$BlogArchive$> tag
+	* The posts can be edited via the web interface
+	* The comment submitting form shows your name if you are logged in
+	* Better setup, should have no bugs -- you can also import your data from
+	  Poster 1.0.4
+	* Moved `passwd' to `users'
+	* Some permissions are now used
+	* Fixed and improved admin/edit.php (thanks to Rupert Brooks)
+
+Poster 1.0.4 (2004-10-19)
+
+	* Added support for users (permissions are ignored)
+	* Added template entites
+	* Changed the post file format
+	* Added $PostOrder and $CommentOrder
+	* Removed the archive and categories scripts, they will be integrated in
+	  Poster's core in future versions
+	* Added a simple setup script
+
+Poster 1.0.3 (2004-07-13)
+
+	* Archive and categories list available as extra scripts
+	* First (experimental) version of PosterAdmin, the Poster web interface
+	* New template (valid HTML 4.01) avaliable both in English and Italian
+	* Fixed some bugs in SaveComment() -- it now works fine also if you leave
+	  empty the author_name and the author_link fields, and simply does
+	  nothing if body is empty
+
+Poster 1.0.2 (2004-07-05)
+
+	* Alias for categories now available
+	* Comment files are automatically created
+
+Poster 1.0.1 (2004-06-30)
+
+	* Added a variable ($PostCommentNumber) to show the number of comments a
+	  post actually has
+	* Fixed a bug in the post visualization
+
+Poster 1.0.0 (2004-06-28)
+
+	* First version

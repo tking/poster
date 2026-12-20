@@ -1,0 +1,454 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN"
+ "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+    <head>
+        <title>Poster _ Template reference</title>
+        <meta http-equiv="content-type" content="text/html; charset=utf-8" />
+        <link rel="stylesheet" type="text/css" href="documentation.css" />
+    </head>
+
+    <body>
+
+        <div id="header">
+            <strong>Poster</strong> _ Template reference
+        </div>
+
+        <hr class="hidden" />
+        <div class="clear"></div>
+
+        <div id="content_container_full">
+            <div id="content">
+
+                <p>This document describes Poster's templating system. Each
+template file is a <acronym title="PHP Hypertext Preprocessor">PHP</acronym>
+script, so any <acronym title="PHP Hypertext Preprocessor">PHP</acronym> code
+inside the template file will be executed <em>before</em> replacing the
+tags.</p>
+
+                <p>Using
+<acronym title="PHP Hypertext Preprocessor">PHP</acronym> code inside a
+template is really useful and allows you to create complex templates, but you
+can create good templates without using a single line of
+<acronym title="PHP Hypertext Preprocessor">PHP</acronym> code.</p>
+
+                <p>A list of all template files (along with their use)
+follows.</p>
+
+                <ul>
+                    <li><strong>template/header.php</strong> is included
+before any other template file. This script contains the first part of the
+code of your page, the one before the content of the page begins</li>
+
+                    <li><strong>template/footer.php</strong> is included
+after any other template file. It contains the last part of the page</li>
+
+                    <li><strong>template/archive.php</strong> is repeated for
+any archive entry in the blog archive</li>
+
+                    <li><strong>template/archive-archive_spacer.php</strong>
+contains the spacer code between two entries in the blog archive. It is not
+included after the last entry in the blog archive</li>
+
+                    <li><strong>template/category.php</strong> is used for
+any entry in the categories list</li>
+
+                    <li><strong>template/category-category_spacer.php</strong>
+is the spacer between two entries in the categories list. It is not used
+after the last entry</li>
+
+                    <li><strong>template/author.php</strong> is included for
+any entry in the authors list</li>
+
+                    <li><strong>template/author-author_spacer.php</strong> is
+the spacer used between two entries in the authors list. It is not used after
+the last author</li>
+
+                    <li><strong>template/pager.php</strong> contains the blog
+pager. This file is included after all the posts, but only if the index or a
+specific page is requested, otherwise it's not used</li>
+
+                    <li><strong>template/post.php</strong> is the template
+used for any post</li>
+
+                    <li><strong>template/post-post_spacer.php</strong> is
+used to separate two posts. It is not used after the last post</li>
+
+                    <li><strong>template/posts-pager_spacer.php</strong> is
+used to separate the posts from the pager. It is not included if there is no
+need for a pager</li>
+
+                    <li><strong>template/post-comments_spacer.php</strong> is
+the spacer between the last post and the first comment. It is not used if
+there are no comments for that post</li>
+
+                    <li><strong>template/post-trackbacks_spacer.php</strong>
+is used to separate the last post from the first trackback. Not included if
+there are no trackbacks for the requested post</li>
+
+                    <li><strong>template/comment.php</strong> is the comment
+template</li>
+
+                    <li><strong>template/comment-comment_spacer.php</strong>
+is used between two comments. It is not used after the last comment</li>
+
+                    <li><strong>template/comments-form_spacer.php</strong> is
+included between the last comment and the comment submitting form</li>
+
+                    <li><strong>template/comment_form.php</strong> is the
+form used to submit new comments</li>
+
+                    <li><strong>template/captcha_form.php</strong> is the
+part of the comment form related to the CAPTCHA filter</li>
+
+                    <li><strong>template/captcha_image.php</strong> is, in
+fact, not a template file but a script. You should never edit this file</li>
+
+                    <li><strong>template/trackback.php</strong> is used for
+any trackback</li>
+
+                    <li><strong>template/trackback-trackback_spacer.php</strong>
+is used to separate two trackbacks. It is not used after the last
+trackback</li>
+
+                    <li><strong>template/trackbacks-form_spacer.php</strong>
+is used between the last trackback and the trackback submitting form</li>
+
+                    <li><strong>template/trackback_form.php</strong> is the
+form used to submit trackbacks</li>
+                </ul>
+
+                <p>Tags are used to print parts of the blog on screen.</p>
+
+                <p>Each tag has a variable with the same name you can use in
+<acronym title="PHP Hypertext Preprocessor">PHP</acronym> scripts. In a
+template file, writing <code>&lt;$BlogUrl$&gt;</code> or
+<code>&lt;?php echo $BlogUrl; ?&gt;</code> produces exactly the same output.
+Both tags and variables are case sensitive.</p>
+
+                <p>Below there is a list of all available tags.</p>
+
+                <ul>
+                    <li><strong>General tags</strong> These tags can be used in
+any template file
+
+                        <ul>
+                            <li><strong>&lt;$BlogRoot$&gt;</strong> is the
+path to Poster's installation directory</li>
+
+                            <li><strong>&lt;$BlogUrl$&gt;</strong> is the
+<acronym title="Uniform Resource Locator">URL</acronym> to the blog</li>
+
+                            <li><strong>&lt;$BlogTitle$&gt;</strong> is the
+title of the blog</li>
+
+                            <li><strong>&lt;$BlogDescription$&gt;</strong> is
+the description of the blog</li>
+
+                            <li><strong>&lt;$BlogLanguage$&gt;</strong> is
+the two&ndash;digits code of the language</li>
+
+                            <li><strong>&lt;$PosterVersion$&gt;</strong> is
+the version number of Poster</li>
+
+                            <li><strong>&lt;$UserName$&gt;</strong> is the
+name of the user, if he is logged in, or an empty string</li>
+
+                            <li><strong>&lt;$UserLink$&gt;</strong> is the
+link of the user, if he is logged in, or the string "http://"</li>
+
+                            <li><strong>&lt;$PostsCount$&gt;</strong> is the
+number of posts in the blog</li>
+
+                            <li><strong>&lt;$CommentsCount$&gt;</strong> is
+the number of comments in the blog</li>
+
+                            <li><strong>&lt;$TrackbacksCount$&gt;</strong> is
+the number of trackbacks</li>
+
+                            <li><strong>&lt;$PagesCount$&gt;</strong> is the
+number of pages in the blog</li>
+
+                            <li><strong>&lt;$BlogArchive$&gt;</strong> is
+replaced with the archive</li>
+
+                            <li><strong>&lt;$BlogCategories$&gt;</strong> is
+replaced with the categories list</li>
+
+                            <li><strong>&lt;$BlogAuthors$&gt;</strong> is
+replaced with the authors list</li>
+                        </ul>
+                    </li>
+
+                    <li><strong>Post tags</strong> These tags can be used in
+<strong>template/post.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$PostTitle$&gt;</strong> is the
+title of the post</li>
+
+                            <li><strong>&lt;$PostBody$&gt;</strong> is the
+content of the post</li>
+
+                            <li><strong>&lt;$PostPermalink$&gt;</strong> is
+the permalink to the post</li>
+
+                            <li><strong>&lt;$PostCategory$&gt;</strong> is
+the long name of the category</li>
+
+                            <li><strong>&lt;$PostCategoryPermalink$&gt;</strong>
+is the permalink to the category</li>
+
+                            <li><strong>&lt;$PostAuthorName$&gt;</strong> is
+the name of the author</li>
+
+                            <li><strong>&lt;$PostAuthorLink$&gt;</strong> is
+the link to the author's site, main blog or email address</li>
+
+                            <li><strong>&lt;$PostAuthorPermalink$&gt;</strong>
+is the permalink to the author's posts</li>
+
+                            <li><strong>&lt;$PostYear$&gt;</strong>is the
+year the post was written</li>
+
+                            <li><strong>&lt;$PostMonth$&gt;</strong> is the
+month the post was written (from 01 to 12)</li>
+
+                            <li><strong>&lt;$PostDay$&gt;</strong> is the day
+the post was written (from 01 to 31)</li>
+
+                            <li><strong>&lt;$PostHour$&gt;</strong> is the
+hour the post was written (from 01 to 24)</li>
+
+                            <li><strong>&lt;$PostMinute$&gt;</strong> is the
+minute the post was written (from 00 to 59)</li>
+
+                            <li><strong>&lt;$PostSecond$&gt;</strong> is the
+second the post was written (from 00 to 59)</li>
+
+                            <li><strong>&lt;$PostCommentsNumber$&gt;</strong>
+is the number of comments for that post</li>
+
+                            <li><strong>&lt;$PostTrackbacksNumber$&gt;</strong>
+is the number of trackbacks that post has</li>
+
+                            <li><strong>&lt;$PostComments$&gt;</strong> is
+the link to the comments page for the post</li>
+
+                            <li><strong>&lt;$PostTrackbacks$&gt;</strong> is
+the link to the trackbacks page for the post</li>
+
+                            <li><strong>&lt;$PostId$&gt;</strong> is the ID
+of the post</li>
+                        </ul>
+                    </li>
+
+                    <li><strong>Comment tags</strong> These tags can be used
+in <strong>template/comment.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$CommentBody$&gt;</strong> is the
+content of the comment</li>
+
+                            <li><strong>&lt;$CommentPermalink$&gt;</strong>
+is the permalink to the comment</li>
+
+                            <li><strong>&lt;$CommentAuthorName$&gt;</strong>
+is the name of the comment's author</li>
+
+                            <li><strong>&lt;$CommentAuthorLink$&gt;</strong>
+is the link to the author's site or main blog</li>
+
+                            <li><strong>&lt;$CommentYear$&gt;</strong> is the
+year the comment was written</li>
+
+                            <li><strong>&lt;$CommentMonth$&gt;</strong> is
+the month the comment was written (from 01 to 12)</li>
+
+                            <li><strong>&lt;$CommentDay$&gt;</strong> is the
+day the comment was written (from 01 to 31)</li>
+
+                            <li><strong>&lt;$CommentHour$&gt;</strong> is the
+hour the comment was written (from 01 to 24)</li>
+
+                            <li><strong>&lt;$CommentMinute$&gt;</strong> is
+the minute the comment was written (from 00 to 59)</li>
+
+                            <li><strong>&lt;$CommentSecond$&gt;</strong> is
+the second the comment was written (from 00 to 59)</li>
+
+                            <li><strong>&lt;$CommentId$&gt;</strong> is the
+ID of the comment</li>
+
+                        </ul>
+                    </li>
+
+                    <li><strong>Trackback tags</strong> These tags can be used
+in <strong>template/trackback.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$TrackbackTitle$&gt;</strong> is
+the title of the trackback</li>
+
+                            <li><strong>&lt;$TrackbackExcerpt$&gt;</strong> is
+the content of the trackback</li>
+
+                            <li><strong>&lt;$TrackbackPermalink$&gt;</strong>
+is the permalink to the trackback</li>
+
+                            <li><strong>&lt;$TrackbackBlogName$&gt;</strong>
+is the name of the blog (or site) sending the trackback</li>
+
+                            <li><strong>&lt;$TrackbackUrl$&gt;</strong> is the
+<acronym title="Uniform Resource Locator">URL</acronym> to the post</li>
+
+                            <li><strong>&lt;$TrackbackYear$&gt;</strong> is the
+year the trackback was recieved</li>
+
+                            <li><strong>&lt;$TrackbackMonth$&gt;</strong> is
+the month the trackback was recieved (from 01 to 12)</li>
+
+                            <li><strong>&lt;$TrackbackDay$&gt;</strong> is the
+day the trackback was recieved (from 01 to 31)</li>
+
+                            <li><strong>&lt;$TrackbackHour$&gt;</strong> is the
+hour the trackback was recieved (from 01 to 24)</li>
+
+                            <li><strong>&lt;$TrackbackMinute$&gt;</strong> is
+the minute the trackback was recieved (from 00 to 59)</li>
+
+                            <li><strong>&lt;$TrackbackSecond$&gt;</strong> is
+the second the trackback was recieved (from 00 to 59)</li>
+
+                            <li><strong>&lt;$TrackbackId$&gt;</strong> is the
+ID of the trackback</li>
+                        </ul>
+                    </li>
+
+                    <li><strong>Pager tags</strong> These tags can be used in
+<strong>template/pager.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$FirstPage$&gt;</strong> is the
+link to the first page (index)</li>
+
+                            <li><strong>&lt;$LastPage$&gt;</strong> is the
+link to the last page</li>
+
+                            <li><strong>&lt;$PreviousPage$&gt;</strong> is the
+link to the previous page</li>
+
+                            <li><strong>&lt;$NextPage$&gt;</strong> is the link
+to the next page</li>
+                        </ul>
+                    </li>
+
+                    <li><strong>Comment form tags</strong> These tags can be
+used in <strong>template/comment_form.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$CommentFormAction$&gt;</strong> is
+the <acronym title="Uniform Resource Locator">URL</acronym> the comment form
+must be submitted to</li>
+
+                            <li><strong>&lt;$CaptchaForm$&gt;</strong> is
+replaced with the CAPTCHA form if the CAPTCHA filter is enabled, and with an
+empty string otherwise</li>
+                        </ul>
+                    </li>
+
+                    <li><strong>CAPTCHA form tags</strong> These tags can be
+used in <strong>template/captcha_form.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$CaptchaSecret$&gt;</strong> is
+the secret word, encrypted</li>
+
+                            <li><strong>&lt;$CaptchaImage$&gt;</strong> is
+the <acronym title="Uniform Resource Locator">URL</acronym> of the CAPTCHA
+image</li>
+                        </ul>
+                    </li>
+
+                    <li><strong>Trackback form tags</strong> These tags can be
+used in <strong>template/trackback_form.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$TrackbackFormAction$&gt;</strong>
+is the <acronym title="Uniform Resource Locator">URL</acronym> the trackback
+form must be submitted to</li>
+                        </ul>
+                    </li>
+
+                    <li><strong>Archive tags</strong> These tags can be used in
+<strong>template/archive.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$ArchiveYear$&gt;</strong> is the
+year of the archived month</li>
+
+                            <li><strong>&lt;$ArchiveMonth$&gt;</strong> is the
+month of the archive entry (from 01 to 12)</li>
+
+                            <li><strong>&lt;$ArchivePermalink$&gt;</strong> is
+the permalink to all the posts written in that month</li>
+
+                            <li><strong>&lt;$ArchivePostsNumber$&gt;</strong>
+is the number of posts written in that month</li>
+                        </ul>
+                    </li>
+
+                    <li><strong>Categories list tags</strong> These tags can be
+used in <strong>template/category.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$CategoryName$&gt;</strong> is the
+long name of the category</li>
+
+                            <li><strong>&lt;$CategoryPermalink$&gt;</strong> is
+the permalink to the category</li>
+
+                            <li><strong>&lt;$CategoryPostsNumber$&gt;</strong> is
+the number of posts in that category</li>
+                        </ul>
+                    </li>
+
+                    <li><strong>Authors list tags</strong> These tags can be
+used in <strong>template/author.php</strong>
+
+                        <ul>
+                            <li><strong>&lt;$AuthorName$&gt;</strong> is the
+name of the author</li>
+
+                            <li><strong>&lt;$AuthorLink$&gt;</strong> is the
+<acronym title="Uniform Resource Locator">URL</acronym> to the author's site
+or main blog</li>
+
+                            <li><strong>&lt;$AuthorPermalink$&gt;</strong>
+is the permalink to all the posts written by that author</li>
+
+                            <li><strong>&lt;$AuthorPostsNumber$&gt;</strong>
+is the number of posts written by that author</li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <p>If you think something is missing from this reference, if
+you have suggestions on how to improve it, if you wrote a template for Poster
+or a good layout using valid
+<acronym title="Extensible Hypertext Markup Language">XHTML</acronym> and
+<acronym title="Cascading Style Sheet">CSS</acronym>, please mail me:
+<a href="mailto:eof@kiyuko.org">eof@kiyuko.org</a>.</p>
+
+            </div>
+        </div>
+
+        <hr class="hidden" />
+        <div class="clear"></div>
+
+        <div id="footer">
+Documentation | <a href="http://kiyuko.org/software/poster">Poster</a> 1.0.12
+        </div>
+
+    </body>
+</html>
