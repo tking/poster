@@ -21,44 +21,16 @@
 
   function ReadComments ()
   {
-    global $BlogRoot, $DataDir, $CommentsOrder, $Posts;
+    global $Posts;
 
     $Comments = array ();
 
+    if (!is_array ($Posts)) {
+      return $Comments;
+    }
+
     foreach ($Posts as $PostId) {
-
-      /* Create an empty comment list */
-      $PostComments = array ();
-
-      /* Open the comment directory */
-      $Content = opendir ($BlogRoot . $DataDir . $PostId . '/comments');
-
-      while ($Item = readdir ($Content)) {
-
-        /* Check the item is a comment */
-        if (IsComment ($PostId, $Item)) {
-
-          /* Add the comment to the list */
-          $PostComments[] = $Item;
-        }
-      }
-
-      /* Close the comment directory */
-      closedir ($Content);
-
-      /* Check there are comments before sorting */
-      if (count ($PostComments) > 0) {
-
-        /* Sort comments. Default order is Chronological */
-        if (!strcmp ($CommentsOrder, 'Reverse')) {
-          rsort ($PostComments);
-        }
-        else {
-          sort ($PostComments);
-        }
-      }
-
-      /* Add the post's id for reverse lookup */
+      $PostComments = ReadPostComments ($PostId);
       $PostComments['post_id'] = $PostId;
       $Comments[$PostId] = $PostComments;
     }

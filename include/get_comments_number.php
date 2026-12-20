@@ -21,15 +21,25 @@
 
   function GetCommentsNumber ($PostId)
   {
-    global $Comments;
+    global $Comments, $BlogRoot, $DataDir;
 
-    $PostCommentsNumber = 0;
-
-    /* This check is probably superflous */
-    if (isset ($Comments[$PostId])) {
-      $PostCommentsNumber = count ($Comments[$PostId]) - 1;
+    if (!PosterValidateId ((string) $PostId)) {
+      return 0;
     }
 
-    return $PostCommentsNumber;
+    if (isset ($Comments[$PostId]) && is_array ($Comments[$PostId])) {
+      $Count = count ($Comments[$PostId]);
+      if (isset ($Comments[$PostId]['post_id'])) {
+        $Count--;
+      }
+      return max (0, $Count);
+    }
+
+    $Index = PosterLoadIndex ();
+    if (isset ($Index['posts'][$PostId]['comments'])) {
+      return (int) $Index['posts'][$PostId]['comments'];
+    }
+
+    return PosterCountDirItems ($BlogRoot . $DataDir . $PostId . '/comments');
   }
 ?>

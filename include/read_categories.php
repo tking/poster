@@ -26,57 +26,49 @@
     $Categories = array ();
 
     /* Open the categories file */
-    $Handle = @fopen ($BlogRoot. 'categories', 'r');
+    $Handle = @fopen ($BlogRoot . 'categories', 'r');
 
-    /* Check the file was opened correctly */
-    if ($Handle != NULL) {
-
-      /* Acquire a shared lock on the file */
-     if (flock ($Handle, LOCK_SH)) {
-
-        /* Read a line from the file */
-        while ($Line = fgets ($Handle)) {
-
-          /* Remove the trailing newline, we don't need it */
-          $Line = PurgeNewline ($Line);
-
-          /* Semi-random strings used to avoid splitting in the wring place */
-          $Colon = '__COLON_' . RandomString (8) . '__';
-          $Backslash = '__BACKSLASH_' . RandomString (8) . '__';
-
-          /* Replace special chars with escaping strings */
-          $Line = str_replace ('\\:', $Colon, $Line);
-          $Line = str_replace ('\\\\', $Backslash, $Line);
-
-          /* Split the line into tokens */
-          $Fields = explode (':', $Line);
-
-          /* Restore the special chars */
-          for ($i = 0; $i < count ($Fields); $i++) {
-            $Fields[$i] = str_replace ($Colon, ':', $Fields[$i]);
-            $Fields[$i] = str_replace ($Backslash, '\\', $Fields[$i]);
+    if ($Handle !== FALSE) {
+      if (flock ($Handle, LOCK_SH)) {
+        while (($Line = fgets ($Handle)) !== FALSE) {
+          $Line = rtrim ($Line, "\r\n");
+          if ($Line === '') {
+            continue;
           }
 
-          list ($Short, $Long, $Users) = $Fields;
+          $Fields = preg_split ('/(?<!\\\\)(?:\\\\\\\\)*\K:/', $Line);
+          if (!is_array ($Fields) || count ($Fields) < 3) {
+            continue;
+          }
 
-          /* Create the category and add it to the list */
-          $Category = array ('long' => $Long,
-                             'short' => $Short,
-                             'users' => $Users);
-          $Categories[$Short] = $Category;
+          $Unescape = array ('\\:' => ':', '\\\\' => '\\');
+          $Short = strtr ($Fields[0], $Unescape);
+          $Long  = strtr ($Fields[1], $Unescape);
+          $Users = strtr ($Fields[2], $Unescape);
+
+          if ($Short === '') {
+            continue;
+          }
+
+          $Categories[$Short] = array (
+            'long'  => $Long,
+            'short' => $Short,
+            'users' => $Users,
+          );
         }
+        flock ($Handle, LOCK_UN);
       }
 
-      /* Close the file and release the lock */
       fclose ($Handle);
     }
 
     /* Add the default category 'General' if not present */
     if (!isset ($Categories['general'])) {
-      $Category = array ('long' => 'General',
-                         'short' => 'general',
-                         'users' => '*');
-      $Categories['general'] = $Category;
+      $Categories['general'] = array (
+        'long'  => 'General',
+        'short' => 'general',
+        'users' => '*',
+      );
     }
 
     return $Categories;

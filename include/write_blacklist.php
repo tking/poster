@@ -23,9 +23,15 @@
   {
     global $BlogRoot;
 
-    /* Create blacklist file's content */
-    $File = implode ("\n", $Blacklist);
-    $File .= "\n";
+    $Cleaned = array ();
+    foreach ($Blacklist as $Pattern) {
+      $Pattern = PosterStripControlChars ($Pattern);
+      if ($Pattern !== '') {
+        $Cleaned[] = $Pattern;
+      }
+    }
+
+    $File = count ($Cleaned) > 0 ? implode ("\n", $Cleaned) . "\n" : '';
 
     return LockedFileWrite ($BlogRoot . 'blacklist', $File);
   }

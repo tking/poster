@@ -23,94 +23,53 @@
   {
     global $BlogUrl;
 
+    if (session_status () !== PHP_SESSION_ACTIVE ||
+        !isset ($_SESSION[$BlogUrl]['perms']) ||
+        !is_string ($_SESSION[$BlogUrl]['perms'])) {
+      return FALSE;
+    }
+
+    $PermsStr = $_SESSION[$BlogUrl]['perms'];
+    if (strlen ($PermsStr) < 7) {
+      return FALSE;
+    }
+
     $Result = FALSE;
-
-    /* Get user's permissions from current session  */
-    $Perms = $_SESSION[$BlogUrl]['perms'];
-
-    /* Post-related permissions */
     if (!strcmp ($Action, 'create_post')) {
-      $Perms = $Perms[0];
-      if (($Perms == 4) || ($Perms == 5) || ($Perms == 6) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[0] & 4) !== 0);
     }
     else if (!strcmp ($Action, 'edit_post')) {
-      $Perms = $Perms[0];
-      if (($Perms == 2) || ($Perms == 3) || ($Perms == 6) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[0] & 2) !== 0);
     }
     else if (!strcmp ($Action, 'delete_post')) {
-      $Perms = $Perms[0];
-      if (($Perms == 1) || ($Perms == 3) || ($Perms == 5) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[0] & 1) !== 0);
     }
-
-    /* Comment-related permissions */
     else if (!strcmp ($Action, 'delete_comment')) {
-      $Perms = $Perms[1];
-      if (($Perms == 1) || ($Perms == 3) || ($Perms == 5) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[1] & 1) !== 0);
     }
-
-
-    /* Trackback-related permissions */
     else if (!strcmp ($Action, 'delete_trackback')) {
-      $Perms = $Perms[2];
-      if (($Perms == 1) || ($Perms == 3) || ($Perms == 5) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[2] & 1) !== 0);
     }
-
-    /* Category-related permissions */
     else if (!strcmp ($Action, 'create_category')) {
-      $Perms = $Perms[3];
-      if (($Perms == 4) || ($Perms == 5) || ($Perms == 6) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[3] & 4) !== 0);
     }
     else if (!strcmp ($Action, 'edit_category')) {
-      $Perms = $Perms[3];
-      if (($Perms == 2) || ($Perms == 3) || ($Perms == 6) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[3] & 2) !== 0);
     }
     else if (!strcmp ($Action, 'delete_category')) {
-      $Perms = $Perms[3];
-      if (($Perms == 1) || ($Perms == 3) || ($Perms == 5) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[3] & 1) !== 0);
     }
-
-    /* User-related permissions */
     else if (!strcmp ($Action, 'create_user')) {
-      $Perms = $Perms[4];
-      if (($Perms == 4) || ($Perms == 5) || ($Perms == 6) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[4] & 4) !== 0);
     }
     else if (!strcmp ($Action, 'edit_user')) {
-      $Perms = $Perms[4];
-      if (($Perms == 2) || ($Perms == 3) || ($Perms == 6) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[4] & 2) !== 0);
     }
     else if (!strcmp ($Action, 'delete_user')) {
-      $Perms = $Perms[4];
-      if (($Perms == 1) || ($Perms == 3) || ($Perms == 5) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[4] & 1) !== 0);
     }
-
-    /* Configuration-related permissions */
     else if (!strcmp ($Action, 'edit_configuration')) {
-      $Perms = $Perms[6];
-      if (($Perms == 2) || ($Perms == 3) || ($Perms == 6) || ($Perms == 7)) {
-        $Result = TRUE;
-      }
+      $Result = (((int) $PermsStr[6] & 2) !== 0);
     }
 
     return $Result;

@@ -21,7 +21,7 @@
   if (isset ($UserLogin)) {
     echo '
             <div id="header_right">
-                ' . $UserName . ' | <a href="logout.php">Logout</a>
+                ' . PosterEscapeHtml ($UserName) . ' | <a href="logout.php">Logout</a>
             </div>' . "\n";
   }
 

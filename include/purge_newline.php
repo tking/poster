@@ -20,16 +20,11 @@
    */
 
   function PurgeNewline ($String)
-  { 
-    /* Check the string is not empty */
-    if (strlen ($String) > 0) {
-
-      /* The last char is a newline */
-      if ($String[strlen ($String) - 1] == "\n") {
-
-        /* Let's remove it! */
-        $String = substr ($String, 0, -1);
-      }
+  {
+    $String = (string) $String;
+    $Len = strlen ($String);
+    if ($Len > 0 && $String[$Len - 1] === "\n") {
+      return substr ($String, 0, -1);
     }
 
     return $String;

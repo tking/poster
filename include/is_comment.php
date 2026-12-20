@@ -23,28 +23,10 @@
   {
     global $BlogRoot, $DataDir;
 
-    $Result = TRUE;
-
-    /* Exclude special files */
-    if ((!strcmp ($Item, '.')) || (!strcmp ($Item, '..'))) {
-      $Result = FALSE;
+    if (!PosterValidateId ((string) $PostId) || !PosterValidateId ((string) $Item)) {
+      return FALSE;
     }
 
-    /* Ignore this `flag file'  */
-    if (!strcmp ($Item, 'disabled')) {
-      $Result = FALSE;
-    }
-
-    /* Exclude files whose name is not a number with length 14 */
-    if ((strlen ($Item) != 14) || (!IsNumber ($Item))) {
-      $Result = FALSE;
-    }
-
-    /* Exclude non-existing files */
-    if (!is_file ($BlogRoot . $DataDir . $PostId . '/comments/' . $Item)) {
-      $Result = FALSE;
-    }
-
-    return $Result;
+    return is_file ($BlogRoot . $DataDir . $PostId . '/comments/' . $Item);
   }
 ?>

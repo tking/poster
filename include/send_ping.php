@@ -21,49 +21,74 @@
 
   function SendPing ($Url, $PostId, $Title, $Excerpt)
   {
-    global $BlogUrl, $BlogTitle, $PosterVersion;
+    global $BlogTitle, $PosterVersion;
 
-    $Check = TRUE;
+    $Url = trim ((string) $Url);
+    if ($Url === '') {
+      return FALSE;
+    }
 
-    /* Split the url into host and path+query */
-    $Url = parse_url ($Url);
-    $Host = $Url['host'];
-    $Url = $Url['path'] . '?' . $Url['query'];
+    $Parsed = @parse_url ($Url);
+    if ($Parsed === FALSE || empty ($Parsed['scheme']) || empty ($Parsed['host'])) {
+      return FALSE;
+    }
 
-    /* Create query */
-    $Query = 'url=' . urlencode (CreateBlogLink ('post=' . $PostId)) .
-'&blog_name=' . urlencode ($BlogTitle) .
-'&title=' . urlencode ($Title) .
-'&excerpt=' . urlencode ($Excerpt);
-    
-    /* Create request */
-    $Request = 'POST ' . $Url . ' HTTP/1.1' . "\r\n" .
-'Host: ' . $Host . "\r\n" .
-'Content-Type: application/x-www-form-urlencoded' . "\r\n" .
-'Content-Length: ' . strlen ($Query) . "\r\n" .
-'User-Agent: Poster/' . $PosterVersion . "\r\n" .
-'Connection: close' . "\r\n" .
-"\r\n" .
-$Query . "\r\n";
+    $Scheme = strtolower ($Parsed['scheme']);
+    if ($Scheme !== 'http' && $Scheme !== 'https') {
+      return FALSE;
+    }
 
-    /* Open the socket */
-    $Handle = fsockopen ($Host, 80);
+    $Host = PosterStripControlChars ($Parsed['host']);
+    $Port = isset ($Parsed['port']) ? (int) $Parsed['port'] : ($Scheme === 'https' ? 443 : 80);
+    if ($Port < 1 || $Port > 65535) {
+      return FALSE;
+    }
 
-    /* Check the socket was opened correctly */
-    if ($Handle != NULL)  {
-
-      /* Write the request to the socket */
-      if (!fputs ($Handle, $Request)) {
-        $Check = FALSE;
+    /* SSRF protection: resolve host and block loopback/private/reserved IPs */
+    $Ips = @gethostbynamel ($Host);
+    if ($Ips === FALSE || count ($Ips) === 0) {
+      return FALSE;
+    }
+    foreach ($Ips as $Ip) {
+      if (filter_var ($Ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === FALSE) {
+        return FALSE;
       }
-
-      /* Close the socket */
-      fclose ($Handle);
-    }
-    else {
-      $Check = FALSE;
     }
 
-    return $Check;
+    $Path = isset ($Parsed['path']) && $Parsed['path'] !== '' ? $Parsed['path'] : '/';
+    $Path = PosterStripControlChars ($Path);
+    if (isset ($Parsed['query']) && $Parsed['query'] !== '') {
+      $Path .= '?' . PosterStripControlChars ($Parsed['query']);
+    }
+
+    $PostLink = str_replace ('&amp;', '&', CreateBlogLink ('post=' . $PostId));
+    $Query = http_build_query (array (
+      'url'       => $PostLink,
+      'blog_name' => (string) $BlogTitle,
+      'title'     => (string) $Title,
+      'excerpt'   => (string) $Excerpt,
+    ));
+
+    $Request = 'POST ' . $Path . ' HTTP/1.1' . "\r\n" .
+               'Host: ' . $Host . "\r\n" .
+               'Content-Type: application/x-www-form-urlencoded' . "\r\n" .
+               'Content-Length: ' . strlen ($Query) . "\r\n" .
+               'User-Agent: Poster/' . PosterStripControlChars ((string) $PosterVersion) . "\r\n" .
+               'Connection: close' . "\r\n\r\n" .
+               $Query;
+
+    $Target = ($Scheme === 'https' ? 'tls://' : 'tcp://') . $Host . ':' . $Port;
+    $ErrNo = 0;
+    $ErrStr = '';
+    $Handle = @stream_socket_client ($Target, $ErrNo, $ErrStr, 5);
+    if ($Handle === FALSE) {
+      return FALSE;
+    }
+
+    stream_set_timeout ($Handle, 5);
+    $Written = @fwrite ($Handle, $Request);
+    fclose ($Handle);
+
+    return $Written !== FALSE;
   }
 ?>

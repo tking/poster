@@ -23,9 +23,10 @@
   {
     global $BlogRoot, $DataDir;
 
-    $Result = !file_exists ($BlogRoot . $DataDir . $PostId .
-                            '/trackbacks/disabled');
+    if (!PosterValidateId ((string) $PostId)) {
+      return FALSE;
+    }
 
-    return $Result;
+    return !file_exists ($BlogRoot . $DataDir . $PostId . '/trackbacks/disabled');
   }
 ?>

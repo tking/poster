@@ -20,112 +20,61 @@
    */
 
   $ModuleName = 'Categories';
-  $BlogRoot = '../';
-  $TemplateDir = 'admin/template/';
-  $PosterVersion = '1.0.12';
-  
-  /* The user is not logged in: redirect to login page */
-  if ((!isset ($_COOKIE['Poster'])) || (!$_COOKIE['Poster'])) {
-    header ('Location: index.php');
-  }
-  else {
+  require ('../include/admin_bootstrap.php');
 
-    /* Start session */
-    session_name ('Poster');
-    session_start ();
+  /* Show header */
+  ob_start ();
+  include ($BlogRoot . $TemplateDir . 'header.php');
+  $Header = ob_get_contents ();
+  ob_end_clean ();
+  echo TagsReplace ($Header, NULL);
 
-    /* Include config and functions */
-    ob_start ();
-    require ($BlogRoot . 'config.php');
-    require ($BlogRoot . 'include/poster.php');
-
-    /* Disable error messages if debug is turned off in the config file;
-     * otherwise, show all error and warning messages */
-    error_reporting (NULL);
-    if ($Debug == 1) {
-      error_reporting (E_ALL);
-    }
-
-    /* Read users and categories */
-    $Users = ReadUsers ();
-    $Categories = ReadCategories ();
-
-    /* Get some info about the user */
-    list ($UserLogin, $UserName, $UserLink, $UserPerms) = UserInfo ();
-
-    /* Read posts, comments and trackbacks */
-    $Posts = ReadPosts ();
-    $Comments = ReadComments ();
-    $Trackbacks = ReadTrackbacks ();
-
-    /* The user is not logged in, or the authentication token is not valid */
-    if (!isset ($UserLogin)) {
-      header ('Location: logout.php');
-    }
-
-    /* Show header */
-    ob_start ();
-    include ($BlogRoot . $TemplateDir . 'header.php');
-    $Header = ob_get_contents ();
-    ob_end_clean ();
-    echo TagsReplace ($Header, NULL);
-
-    /* Get context and query */
-    $Context = GetContext ();
-    $Query = GetQuery ($Context);
-
-    echo '<fieldset>
+  echo '<fieldset>
 <legend><strong>Categories</strong></legend>
 <table style="width: 100%; border: 0px">' . "\n";
 
-    foreach ($Categories as $Category) {
+  foreach ($Categories as $Category) {
+    $ShortEnc = rawurlencode ($Category['short']);
 
-      /* Show the name of the category */
-      echo '<tr><td style="width: 30%">
-' . $Category['long'] . '
+    echo '<tr><td style="width: 30%">
+' . PosterEscapeHtml ($Category['long']) . '
 </td><td style="width: 70%">' . "\n";
 
-      /* Create the edit link only if the user is allowed to edit categories */
-      if (UserCan ('edit_category')) {
-        echo '<a href="edit.php?category=' . $Category['short'] . '">';
-      }
-      echo 'Edit';
-      if (UserCan ('edit_category')) {
-        echo '</a>';
-      }
-
-      echo ' | ';
-
-      /* Create the link only if the user is allowed to delete categories
-       * (and the category is not the default one, which cannot be deleted) */
-      if ((UserCan ('delete_category')) && (strcmp ($Category['short'], 'general'))) {
-        echo '<a href="confirm.php?category=' . $Category['short'] . '">';
-      }
-      echo 'Delete';
-      if ((UserCan ('delete_category')) && (strcmp ($Category['short'], 'general'))) {
-        echo '</a>';
-      }
-
-      echo '
-</td></tr>' . "\n";
+    if (UserCan ('edit_category')) {
+      echo '<a href="edit.php?category=' . $ShortEnc . '">';
+    }
+    echo 'Edit';
+    if (UserCan ('edit_category')) {
+      echo '</a>';
     }
 
-    echo '</table>
+    echo ' | ';
+
+    if ((UserCan ('delete_category')) && (strcmp ($Category['short'], 'general'))) {
+      echo '<a href="confirm.php?category=' . $ShortEnc . '">';
+    }
+    echo 'Delete';
+    if ((UserCan ('delete_category')) && (strcmp ($Category['short'], 'general'))) {
+      echo '</a>';
+    }
+
+    echo '
+</td></tr>' . "\n";
+  }
+
+  echo '</table>
 </fieldset>' . "\n";
 
-    /* Show the category creation link only if the user is allowed to create
-     * categories */
-    if (UserCan ('create_category')) {
-      echo '<p><a href="create.php?category">Create a new category</a></p>' . "\n";
-    }
-
-    /* Show footer */
-    ob_start ();
-    include ($BlogRoot . $TemplateDir . 'footer.php');
-    $Footer = ob_get_contents ();
-    ob_end_clean ();
-    echo TagsReplace ($Footer, NULL);
-    
-    ob_end_flush ();
+  if (UserCan ('create_category')) {
+    echo '<p><a href="create.php?category">Create a new category</a></p>' . "\n";
   }
+
+  /* Show footer */
+  ob_start ();
+  include ($BlogRoot . $TemplateDir . 'footer.php');
+  $Footer = ob_get_contents ();
+  ob_end_clean ();
+  echo TagsReplace ($Footer, NULL);
+
+  ob_end_flush ();
 ?>

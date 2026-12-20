@@ -23,41 +23,24 @@
   {
     global $BlogRoot, $DataDir, $UserLogin;
 
-    $Result = TRUE;
-
-    /* Exclude special files */
-    if ((!strcmp ($Item, '.')) || (!strcmp ($Item, '..'))) {
-      $Result = FALSE;
+    if (!PosterValidateId ((string) $Item)) {
+      return FALSE;
     }
 
-    /* Exclude non-dirs */
-    if (!is_dir ($BlogRoot . $DataDir . $Item)) {
-      $Result = FALSE;
-    }
-
-    /* Exclude non-existing posts */
-    if (!file_exists ($BlogRoot . $DataDir . $Item . '/post')) {
-      $Result = FALSE;
-    }
-
-    /* Exclude files whose name is not a number with length 14 */
-    if ((strlen ($Item) != 14) || (!IsNumber ($Item))) {
-      $Result = FALSE;
+    if (!is_dir ($BlogRoot . $DataDir . $Item) ||
+        !is_file ($BlogRoot . $DataDir . $Item . '/post')) {
+      return FALSE;
     }
 
     /* Check if the post is in the future */
-    $Now = strtotime (TimeOffsetString (), time ());
-    if ($Item > strftime ('%Y%m%d%H%M%S', $Now)) {
-
-      /* FIXME This check should probably be moved somewhere else */
-      /* Parse the post, and exclude it if the author is not the currently
-       * logged-in user */
-      $Post = ParsePost ($Item);
-      if (strcmp ($Post['author'], $UserLogin) != 0) {
-        $Result = FALSE;
+    $Now = date ('YmdHis', PosterCurrentTimestamp ());
+    if ($Item > $Now) {
+      $Header = ParsePostHeader ($Item);
+      if ($Header === null || !isset ($UserLogin) || strcmp ($Header['author'], (string) $UserLogin) !== 0) {
+        return FALSE;
       }
     }
 
-    return $Result;
+    return TRUE;
   }
 ?>

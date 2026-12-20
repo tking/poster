@@ -22,7 +22,7 @@
   $ModuleName = 'Login';
   $BlogRoot = '../';
   $TemplateDir = 'admin/template/';
-  $PosterVersion = '1.0.12';
+  $PosterVersion = '1.1.0';
   
   ob_start ();
 
@@ -30,69 +30,83 @@
   require ($BlogRoot . 'config.php');
   require ($BlogRoot . 'include/poster.php');
 
+  PosterSendSecurityHeaders (true);
+
   /* Disable error messages if debug is turned off in the config file;
    * otherwise, show all error and warning messages */
-  error_reporting (NULL);
-  if ($Debug == 1) {
+  error_reporting (0);
+  if (isset ($Debug) && $Debug == 1) {
     error_reporting (E_ALL);
   }
 
   /* Read users */
   $Users = ReadUsers ();
 
-  /* If the user has a cookie, restart his session */
-  if ((isset ($_COOKIE['Poster'])) && ($_COOKIE['Poster'])) {
-    session_name ('Poster');
-    session_start ();
-  }
+  /* Restart session if cookie is present */
+  PosterInitSession (false);
 
   /* Get some info about the user */
   list ($UserLogin, $UserName, $UserLink, $UserPerms) = UserInfo ();
+
+  $LoginError = '';
 
   /* The user is not logged in, or the authentication token is invalid */
   if (!isset ($UserLogin)) {
 
     /* The user is submitting the login form */
-    if ((isset ($_POST['login'])) && (isset ($_POST['password']))) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
+        isset ($_POST['login']) && isset ($_POST['password'])) {
 
-      /* Get the submitted login and password */
-      $Login = stripslashes ($_POST['login']);
-      $Password = md5 (stripslashes ($_POST['password']));
+      $Login = PosterStripControlChars (PosterPostString ('login', ''));
+      $RawPassword = PosterPostString ('password', '');
 
-      /* Check the user exists */
-      if (isset ($Users[$Login])) {
+      if ($Login !== '' &&
+          $RawPassword !== '' &&
+          isset ($Users[$Login]) &&
+          PosterVerifyPassword ($RawPassword, $Users[$Login]['password'])) {
 
-        /* Create a new session */
-        session_name ('Poster');
-        session_start ();
+        /* Transparently upgrade legacy MD5 hashes to password_hash() */
+        if (PosterNeedsPasswordRehash ($Users[$Login]['password'])) {
+          $Users[$Login]['password'] = PosterHashPassword ($RawPassword);
+          WriteUsers ();
+        }
 
-        /* Store authentication info into the session */
-        $_SESSION[$BlogUrl] = array ('login' => $Login,
-                                     'password' => $Password,
-                                     'perms' => $Users[$Login]['perms']);
+        PosterInitSession (true);
+        if (session_status () === PHP_SESSION_ACTIVE) {
+          session_regenerate_id (true);
+        }
 
-        /* Make sure the session data is saved */
+        $_SESSION[$BlogUrl] = array (
+          'login'          => $Login,
+          'pw_fingerprint' => hash ('sha256', $Users[$Login]['password']),
+          'perms'          => $Users[$Login]['perms'],
+        );
+        PosterCsrfToken ();
         session_write_close ();
 
-        /* Save the session id on a cookie for later use  */
-        setcookie ('Poster', session_id (), time () + (60 * 60 * 24 * 7), '/');
+        ob_end_clean ();
+        header ('Location: show.php');
+        exit;
       }
-
-      /* Redirect the user */
-      header ('Location: show.php');
+      else {
+        usleep (200000);
+        $LoginError = 'Invalid login or password.';
+      }
     }
 
     /* Show the login form */
-    else {
+    ob_start ();
+    include ($BlogRoot . $TemplateDir . 'header.php');
+    $Header = ob_get_contents ();
+    ob_end_clean ();
+    echo TagsReplace ($Header, NULL);
 
-      /* Show header */
-      ob_start ();
-      include ($BlogRoot . $TemplateDir . 'header.php');
-      $Header = ob_get_contents ();
-      ob_end_clean ();
-      echo TagsReplace ($Header, NULL);
+    if ($LoginError !== '') {
+      echo '<p style="text-align: center; color: #b00020"><strong>' .
+           PosterEscapeHtml ($LoginError) . '</strong></p>' . "\n";
+    }
 
-      echo '<form method="post" action="index.php">
+    echo '<form method="post" action="index.php">
     <div style="text-align: center">
         <table style="display: inline; text-align: left; border: 0px">
             <tr>
@@ -100,7 +114,7 @@
                     <label for="login">Login</label>
                 </td>
                 <td style="width: 70%">
-                    <input type="text" id="login" name="login" />
+                    <input type="text" id="login" name="login" autocomplete="username" />
                 </td>
             </tr>
             <tr>
@@ -108,7 +122,7 @@
                     <label for="password">Password</label>
                 </td>
                 <td style="width: 70%">
-                    <input type="password" id="password" name="password" />
+                    <input type="password" id="password" name="password" autocomplete="current-password" />
                 </td>
             </tr>
             <tr>
@@ -123,18 +137,19 @@
     </div>
 </form>' . "\n";
 
-      /* Show footer */
-      ob_start ();
-      include ($BlogRoot.$TemplateDir.'footer.php');
-      $Footer = ob_get_contents ();
-      ob_end_clean ();
-      echo TagsReplace ($Footer, NULL);
-    }
+    /* Show footer */
+    ob_start ();
+    include ($BlogRoot . $TemplateDir . 'footer.php');
+    $Footer = ob_get_contents ();
+    ob_end_clean ();
+    echo TagsReplace ($Footer, NULL);
   }
 
   /* If the user is logged in, redirect him */
   else {
+    ob_end_clean ();
     header ('Location: show.php');
+    exit;
   }
 
   ob_end_flush ();

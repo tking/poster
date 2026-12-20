@@ -28,22 +28,17 @@
     /* Try to open the file */
     $Handle = @fopen ($BlogRoot . 'blacklist', 'r');
 
-    /* Check the file was opened correctly */
-    if ($Handle != NULL) {
-
-      /* Acquire a shared lock on the file */
+    if ($Handle !== FALSE) {
       if (flock ($Handle, LOCK_SH)) {
-
-        /* Read one line from input file */
-        while ($Line = fgets ($Handle)) {
-
-          /* Remove trailing newline and add it to the list */
-          $Line = PurgeNewline ($Line);
-          $Blacklist[] = $Line;
+        while (($Line = fgets ($Handle)) !== FALSE) {
+          $Line = rtrim ($Line, "\r\n");
+          if ($Line !== '') {
+            $Blacklist[] = $Line;
+          }
         }
+        flock ($Handle, LOCK_UN);
       }
 
-      /* Close the file and release the lock */
       fclose ($Handle);
     }
 

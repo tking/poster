@@ -24,28 +24,22 @@
     global $BlogRoot, $Categories;
 
     $File = '';
-    $Check = TRUE;
 
-    /* Create a line in the file for each category */
     foreach ($Categories as $Category) {
+      $Line = array (
+        PosterStripControlChars ($Category['short']),
+        PosterStripControlChars ($Category['long']),
+        PosterStripControlChars ($Category['users']),
+      );
 
-      $Line = array ($Category['short'],
-                     $Category['long'],
-                     $Category['users']);
-
-      /* Escape special characters in the fields */
       for ($i = 0; $i < count ($Line); $i++) {
         $Line[$i] = str_replace ('\\', '\\\\', $Line[$i]);
         $Line[$i] = str_replace (':', '\\:', $Line[$i]);
       }
 
-      /* Create the line joining all the fields together */
       $File .= implode (':', $Line) . "\n";
     }
 
-    /* Write the file */
-    $Check = LockedFileWrite ($BlogRoot . 'categories', $File);
-
-    return $Check;
+    return LockedFileWrite ($BlogRoot . 'categories', $File);
   }
 ?>

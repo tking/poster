@@ -21,17 +21,15 @@
 
   function IsNumber ($String)
   {
-    $Result = TRUE;
-
-    for ($i = 0; $i < strlen ($String); $i++) {
-
-      /* If the char is not > 0 and < 9, this is a string */
-      if (($String[$i] < '0') || ($String[$i] > '9')) {
-        $Result = FALSE;
-        break;
-      }
+    if (!is_string ($String) && !is_int ($String)) {
+      return FALSE;
     }
 
-    return $Result;
+    $Str = (string) $String;
+    if ($Str === '') {
+      return FALSE;
+    }
+
+    return ctype_digit ($Str);
   }
 ?>

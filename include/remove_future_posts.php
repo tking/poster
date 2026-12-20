@@ -23,24 +23,24 @@
   {
     global $PostsOrder, $Posts;
 
-    $Now = strtotime (TimeOffsetString (), time ());
-    $Now = strftime ('%Y%m%d%H%M%S', $Now);
+    $Now = date ('YmdHis', PosterCurrentTimestamp ());
+    $Filtered = array ();
 
-    /* Repeat for each post */
-    for ($i = 0; $i < count ($Posts); $i++) {
-
-      /* Remove the post from the list if its creation date is in the future */
-      if ($Posts[$i] > $Now) {
-        unset ($Posts[$i]);
+    foreach ($Posts as $PostId) {
+      if ($PostId <= $Now) {
+        $Filtered[] = $PostId;
       }
     }
 
-    /* Sort posts again; this also removes any possible gap */
-    if (!strcmp ($PostsOrder, 'Chronological')) {
-      sort ($Posts);
-    }
-    else {
-      rsort ($Posts);
+    $Posts = $Filtered;
+
+    if (count ($Posts) > 0) {
+      if (isset ($PostsOrder) && !strcmp ($PostsOrder, 'Chronological')) {
+        sort ($Posts, SORT_STRING);
+      }
+      else {
+        rsort ($Posts, SORT_STRING);
+      }
     }
   }
 ?>

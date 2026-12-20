@@ -23,46 +23,40 @@
   {
     global $BlogRoot, $DataDir;
 
+    if (!PosterValidateId ((string) $PostId) || !PosterValidateId ((string) $CommentId)) {
+      return NULL;
+    }
+
     $Comment = NULL;
 
-    /* Open the comment file for input */
-    $Handle = @fopen ($BlogRoot . $DataDir . $PostId . '/comments/' .
-                      $CommentId, 'r');
+    $Handle = @fopen ($BlogRoot . $DataDir . $PostId . '/comments/' . $CommentId, 'r');
 
-    /* Check the file was opened correctly */
-    if ($Handle != NULL) {
-
-      /* Acquire a shared lock on the file */
+    if ($Handle !== FALSE) {
       if (flock ($Handle, LOCK_SH)) {
+        $Comment = array (
+          'author' => '',
+          'body'   => '',
+        );
 
-        /* Create an empty comment */
-        $Comment = array ('author' => '',
-                          'body'   => '');
-
-        /* Read one line from input file */
-        while ($Line = fgets ($Handle)) {
-          $Success = FALSE;
-
-          /* Remove trailing newline */
-          $Line = PurgeNewline ($Line);
-
-          /* The line contains the login of the author */
-          if (preg_match ('/^AUTHOR: (.*)/', $Line)) {
-            $Comment['author'] = preg_replace ('/^AUTHOR: (.*)/', '$1', $Line);
-            $Success = TRUE;
+        $InBody = FALSE;
+        while (($Line = fgets ($Handle)) !== FALSE) {
+          if (!$InBody) {
+            $Trimmed = rtrim ($Line, "\r\n");
+            if (strncmp ($Trimmed, 'AUTHOR: ', 8) === 0) {
+              $Comment['author'] = substr ($Trimmed, 8);
+              $InBody = TRUE;
+              continue;
+            }
+            $InBody = TRUE;
           }
 
-          /* The line is part of the body */
-          if (!$Success) {
-            $Comment['body'] .= $Line . "\n";
-          }
+          $Comment['body'] .= str_replace ("\r\n", "\n", $Line);
         }
 
-        /* Strip trailing newline from comment body */
         $Comment['body'] = PurgeNewline ($Comment['body']);
+        flock ($Handle, LOCK_UN);
       }
 
-      /* Close the file and release the lock */
       fclose ($Handle);
     }
 

@@ -19,17 +19,22 @@
    *  Homepage: http://kiyuko.org/software/poster
    */
 
-  $PosterVersion = '1.0.12';
+  $PosterVersion = '1.1.0';
 
   /* Tell the user agent to treat this file as XML */
-  header ('Content-Type: application/rss+xml');
-  error_reporting (NULL);
+  header ('Content-Type: application/rss+xml; charset=utf-8');
+  error_reporting (0);
   
   /* Set root dir, then include config file and functions */
   $BlogRoot = '../';
   $TemplateDir = 'feed/rss/';
   require ($BlogRoot . 'config.php');
   require ($BlogRoot . 'include/poster.php');
+
+  PosterSendSecurityHeaders (false);
+  if (isset ($Debug) && $Debug == 1) {
+    error_reporting (E_ALL);
+  }
   
   /* Read users, categories, and posts */
   $Users = ReadUsers ();
@@ -40,6 +45,17 @@
   /* Get the post list */
   $Context = GetContext ();
   $Query = GetQuery ($Context);
+
+  if (isset ($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'GET' && !headers_sent ()) {
+    $ETag = PosterComputeETag ('rss:' . $Context, $Query, 1);
+    header ('ETag: ' . $ETag);
+    header ('Cache-Control: public, max-age=120');
+    if (isset ($_SERVER['HTTP_IF_NONE_MATCH']) && trim ($_SERVER['HTTP_IF_NONE_MATCH']) === $ETag) {
+      header ('HTTP/1.1 304 Not Modified');
+      exit;
+    }
+  }
+
   $PostsList = GetPostsList ($Context, $Query);
   
   /* Show header */

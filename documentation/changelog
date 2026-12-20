@@ -1,3 +1,22 @@
+Poster 1.1.0 (2026-12-20)
+	* Modernized for PHP 8.3 / 8.4 / 8.5: replaced removed ext/mcrypt with
+	  authenticated AES-256-GCM / HMAC-SHA256 tokens, replaced deprecated
+	  strftime() with date(), fixed fatal count($Comments > 0) TypeErrors,
+	  fixed integer/null parameter warnings, removed legacy stripslashes(),
+	  and fixed a PHP syntax error in admin/template/trackback.php
+	* Security hardening: fixed login password verification and session
+	  regeneration in admin/index.php, added transparent MD5 -> password_hash()
+	  migration, added CSRF tokens across all admin forms, prevented PHP code
+	  injection in config.php via var_export() and strict validation, added
+	  14-digit ID and slug validation against path traversal, added HTML/URL
+	  XSS sanitization for comments/trackbacks/admin views, added SSRF checks
+	  to SendPing(), locked setup/index.php once installed, and added .htaccess
+	  access controls for data files
+	* Performance improvements: added cached post metadata index (.poster_index.json),
+	  header-only post metadata parsing, lazy per-post loading of comments
+	  and trackbacks, single-pass strtr() template tag replacement, and HTTP
+	  ETag / 304 Not Modified support for public views and RSS feeds
+
 Poster 1.0.12 (2009-10-31)
 	* Added a $TimeOffset setting, which allows timestamps to be generated
 	  correctly even when the server is in a different timezone with

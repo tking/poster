@@ -1,1 +1,1 @@
-<h2 style="margin-bottom: 20px">Submit a comment</h2>
+<h2 class="section-heading">Submit a comment</h2>

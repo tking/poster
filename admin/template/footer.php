@@ -22,7 +22,7 @@
     $BlogUrl = 'show.php';
 
     /* Show the navigation menu */
-    echo '                <a href="' . $RealBlogUrl . '">View blog</a><br />
+    echo '                <a href="' . PosterEscapeHtml ($RealBlogUrl) . '">View blog</a><br />
                 <br />
 
                 <strong>Archives</strong><br />

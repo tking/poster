@@ -19,6 +19,11 @@
    *  Homepage: http://kiyuko.org/software/poster
    */
 
+  /* Security and cache helpers */
+  require ($BlogRoot . 'include/security.php');
+  require ($BlogRoot . 'include/cache.php');
+  require ($BlogRoot . 'include/config_writer.php');
+
   /* Utility */
   require ($BlogRoot . 'include/purge_newline.php');
   require ($BlogRoot . 'include/is_number.php');

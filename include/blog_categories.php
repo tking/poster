@@ -21,50 +21,63 @@
 
   function BlogCategories ()
   {
-    global $BlogRoot, $BlogUrl, $TemplateDir, $Categories;
+    global $BlogRoot, $TemplateDir, $Categories, $Posts;
 
     $BlogCategories = '';
 
-    /* Get a copy of the categories, and sort them alphabetically */
-    $CopyOfCategories = $Categories;
-    sort ($CopyOfCategories);
-
-    for ($i = 0; $i < count ($CopyOfCategories); $i++) {
-
-      /* Get the current category and some info about it*/
-      $Category = $CopyOfCategories[$i];
-      $CategoryName = $Category['long'];
-
-      /* Create the permalink for this category */
-      $CategoryPermalink = CreateBlogLink ('category=' . $Category['short']);
-
-      /* Get the list of all the posts in this category and count them */
-      $PostsList = GetPostsList ('category', $Category['short']);
-      $CategoryPostsNumber = count ($PostsList);
-
-      /* Check the category has some posts in it; otherwise, skip it */
-      if ($CategoryPostsNumber > 0) {
-
-        /* Create the array used for tags replacing */
-        $V = array ('c.name' => $Category['long'],
-                    'c.plink' => $CategoryPermalink,
-                    'c.p_num' => $CategoryPostsNumber);
-
-        /* Show the category */
-        ob_start ();
-        include ($BlogRoot . $TemplateDir . 'category.php');
-        $Category = ob_get_contents ();
-        ob_end_clean ();
-        $BlogCategories .= TagsReplace ($Category, $V);
-
-        /* If there are more categories, show a spacer */
-        if ($i < (count ($CopyOfCategories) - 1)) {
-          ob_start ();
-          include ($BlogRoot . $TemplateDir . 'category-category_spacer.php');
-          $Spacer = ob_get_contents ();
-          ob_end_clean ();
-          $BlogCategories .= TagsReplace ($Spacer, $V);
+    $Counts = array ();
+    $Index = PosterLoadIndex ();
+    if (is_array ($Posts)) {
+      foreach ($Posts as $PostId) {
+        if (isset ($Index['posts'][$PostId]['category'])) {
+          $CatShort = $Index['posts'][$PostId]['category'];
+          if (!isset ($Counts[$CatShort])) {
+            $Counts[$CatShort] = 0;
+          }
+          $Counts[$CatShort]++;
         }
+      }
+    }
+
+    $ActiveCategories = array ();
+    foreach ($Categories as $Category) {
+      $Short = $Category['short'];
+      $Num = isset ($Counts[$Short]) ? $Counts[$Short] : 0;
+      if ($Num > 0) {
+        $Category['_count'] = $Num;
+        $ActiveCategories[] = $Category;
+      }
+    }
+
+    usort ($ActiveCategories, function ($A, $B) {
+      return strnatcasecmp ($A['long'], $B['long']);
+    });
+
+    $Total = count ($ActiveCategories);
+    for ($i = 0; $i < $Total; $i++) {
+      $Cat = $ActiveCategories[$i];
+      $CategoryName = PosterEscapeHtml ($Cat['long']);
+      $CategoryPermalink = CreateBlogLink ('category=' . rawurlencode ($Cat['short']));
+      $CategoryPostsNumber = $Cat['_count'];
+
+      $V = array (
+        'c.name'  => $CategoryName,
+        'c.plink' => $CategoryPermalink,
+        'c.p_num' => $CategoryPostsNumber,
+      );
+
+      ob_start ();
+      include ($BlogRoot . $TemplateDir . 'category.php');
+      $Rendered = ob_get_contents ();
+      ob_end_clean ();
+      $BlogCategories .= TagsReplace ($Rendered, $V);
+
+      if ($i < ($Total - 1)) {
+        ob_start ();
+        include ($BlogRoot . $TemplateDir . 'category-category_spacer.php');
+        $Spacer = ob_get_contents ();
+        ob_end_clean ();
+        $BlogCategories .= TagsReplace ($Spacer, $V);
       }
     }
 

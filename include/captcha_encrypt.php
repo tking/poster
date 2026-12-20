@@ -23,15 +23,34 @@
   {
     global $CaptchaSecretKey;
 
-    /* Get some values needed for encryption */
-    $Size = mcrypt_get_iv_size (MCRYPT_RIJNDAEL_128, MCRYPT_MODE_ECB);
-    $Iv = mcrypt_create_iv ($Size, MCRYPT_RAND);
+    $Word = (string) $Word;
+    $Key = hash ('sha256', (string) $CaptchaSecretKey, true);
+    $Payload = time () . ':' . $Word;
 
-    /* Encrypt the word using the secret key */
-    $Word = mcrypt_encrypt (MCRYPT_RIJNDAEL_128, $CaptchaSecretKey,
-                            $Word, MCRYPT_MODE_ECB, $Iv);
-    $Word = base64_encode ($Word);
+    if (function_exists ('openssl_encrypt')) {
+      $Ciphers = openssl_get_cipher_methods (true);
+      if (in_array ('aes-256-gcm', $Ciphers, true)) {
+        $Iv = random_bytes (12);
+        $Tag = '';
+        $Ciphertext = openssl_encrypt ($Payload, 'aes-256-gcm', $Key, OPENSSL_RAW_DATA, $Iv, $Tag, '', 16);
+        if ($Ciphertext !== FALSE) {
+          return rtrim (strtr (base64_encode ('G' . $Iv . $Tag . $Ciphertext), '+/', '-_'), '=');
+        }
+      }
 
-    return $Word;
+      if (in_array ('aes-256-cbc', $Ciphers, true)) {
+        $Iv = random_bytes (16);
+        $Ciphertext = openssl_encrypt ($Payload, 'aes-256-cbc', $Key, OPENSSL_RAW_DATA, $Iv);
+        if ($Ciphertext !== FALSE) {
+          $Mac = hash_hmac ('sha256', $Iv . $Ciphertext, $Key, true);
+          return rtrim (strtr (base64_encode ('C' . $Iv . $Mac . $Ciphertext), '+/', '-_'), '=');
+        }
+      }
+    }
+
+    /* Pure-PHP HMAC fallback if OpenSSL extension is unavailable */
+    $Nonce = random_bytes (8);
+    $Hmac = hash_hmac ('sha256', $Nonce . '|' . $Payload, $Key, true);
+    return rtrim (strtr (base64_encode ('H' . $Nonce . $Hmac . $Payload), '+/', '-_'), '=');
   }
 ?>

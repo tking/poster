@@ -21,32 +21,47 @@
 
   function UserInfo ()
   {
-    global $BlogRoot, $BlogUrl, $Users;
+    global $BlogUrl, $Users;
 
-    $Info = NULL;
+    $Default = array (NULL, '', 'http://', '0000000');
 
-    /* Check an authentication token exists for this blog */
-    if (isset ($_SESSION[$BlogUrl])) {
-
-      /* Get the login and the password from the authentication token */
-      $Login = $_SESSION[$BlogUrl]['login'];
-      $Password = $_SESSION[$BlogUrl]['password'];
-
-      /* Check the user exists */
-      if (isset ($Users[$Login])) {
-
-        /* Check the password is correct */
-        if (!strcmp ($Password, $Users[$Login]['password'])) {
-
-          /* Create the information array */
-          $Info = array ($Users[$Login]['login'],
-                         $Users[$Login]['name'],
-                         $Users[$Login]['link'],
-                         $Users[$Login]['perms']);
-        }
-      }
+    if (session_status () !== PHP_SESSION_ACTIVE ||
+        !isset ($_SESSION[$BlogUrl]) ||
+        !is_array ($_SESSION[$BlogUrl])) {
+      return $Default;
     }
 
-    return $Info;
+    $Token = $_SESSION[$BlogUrl];
+    $Login = isset ($Token['login']) && is_string ($Token['login']) ? $Token['login'] : '';
+    if ($Login === '' || !isset ($Users[$Login])) {
+      return $Default;
+    }
+
+    $User = $Users[$Login];
+    if ($User['password'] === '' || $User['password'] === '*') {
+      return $Default;
+    }
+
+    if (isset ($Token['pw_fingerprint']) && is_string ($Token['pw_fingerprint'])) {
+      $Expected = hash ('sha256', $User['password']);
+      if (!hash_equals ($Expected, $Token['pw_fingerprint'])) {
+        return $Default;
+      }
+    }
+    else if (isset ($Token['password']) && is_string ($Token['password'])) {
+      if (!hash_equals ($User['password'], $Token['password'])) {
+        return $Default;
+      }
+    }
+    else {
+      return $Default;
+    }
+
+    return array (
+      $User['login'],
+      $User['name'],
+      $User['link'],
+      $User['perms'],
+    );
   }
 ?>

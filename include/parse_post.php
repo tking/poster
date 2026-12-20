@@ -23,59 +23,50 @@
   {
     global $BlogRoot, $DataDir;
 
+    if (!PosterValidateId ((string) $PostId)) {
+      return NULL;
+    }
+
     $Post = NULL;
 
-    /* Open the post file for input */
     $Handle = @fopen ($BlogRoot . $DataDir . $PostId . '/post', 'r');
 
-    /* Check the file was opened correctly */
-    if ($Handle != NULL) {
-
-      /* Acquire a shared lock on the file */
+    if ($Handle !== FALSE) {
       if (flock ($Handle, LOCK_SH)) {
+        $Post = array (
+          'author'   => '',
+          'category' => '',
+          'title'    => '',
+          'body'     => '',
+        );
 
-        /* Create an empty post structure */
-        $Post = array ('author'   => '',
-                       'category' => '',
-                       'title'    => '',
-                       'body'     => '');
-
-        /* Read one line from input file */
-        while ($Line = fgets ($Handle)) {
-          $Success = FALSE;
-
-          /* Remove trailing newline */
-          $Line = PurgeNewline ($Line);
-
-          /* The line contains the login of the author */
-          if (preg_match ('/^AUTHOR: (.*)$/', $Line)) {
-            $Post['author'] = preg_replace ('/^AUTHOR: (.*)$/', '$1', $Line);
-            $Success = TRUE;
+        $InBody = FALSE;
+        while (($Line = fgets ($Handle)) !== FALSE) {
+          if (!$InBody) {
+            $Trimmed = rtrim ($Line, "\r\n");
+            if (strncmp ($Trimmed, 'AUTHOR: ', 8) === 0) {
+              $Post['author'] = substr ($Trimmed, 8);
+              continue;
+            }
+            if (strncmp ($Trimmed, 'CATEGORY: ', 10) === 0) {
+              $Post['category'] = substr ($Trimmed, 10);
+              continue;
+            }
+            if (strncmp ($Trimmed, 'TITLE: ', 7) === 0) {
+              $Post['title'] = substr ($Trimmed, 7);
+              $InBody = TRUE;
+              continue;
+            }
+            $InBody = TRUE;
           }
 
-          /* The line contains the category of the post */
-          if (preg_match ('/^CATEGORY: (.*)$/', $Line)) {
-            $Post['category'] = preg_replace ('/^CATEGORY: (.*)$/', '$1', $Line);
-            $Success = TRUE;
-          }
-
-          /* The line contains the title of the post */
-          if (preg_match ('/^TITLE: (.*)$/', $Line)) {
-            $Post['title'] = preg_replace ('/^TITLE: (.*)$/', '$1', $Line);
-            $Success = TRUE;
-          }
-
-          /* The line is part of the body */
-          if (!$Success) {
-            $Post['body'] .= $Line . "\n";
-          }
+          $Post['body'] .= str_replace ("\r\n", "\n", $Line);
         }
 
-        /* Strip trailing newline from post body */
         $Post['body'] = PurgeNewline ($Post['body']);
+        flock ($Handle, LOCK_UN);
       }
 
-      /* Close the file and release the lock */
       fclose ($Handle);
     }
 

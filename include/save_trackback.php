@@ -21,104 +21,101 @@
 
   function SaveTrackback ($PostId)
   {
-    global $BlogRoot, $BlogUrl, $DataDir;
+    global $BlogRoot, $DataDir, $BlacklistFilter;
 
-    $Url = '';
-    $Title = '';
-    $BlogName = '';
-    $Excerpt = '';
+    if (!PosterValidateId ((string) $PostId) || !IsPost ($PostId)) {
+      return FALSE;
+    }
+
     $Check = TRUE;
 
-    /* XML responses to use */
-    $SuccessResponse = '<?xml version="1.0" encoding="utf-8"?' . '>
-<response>
-<error>0</error>
-</response' . "\n";
-    $ErrorResponse = '<?xml version="1.0" encoding="utf-8"?' . '>
-<response>
-<error>1</error>
-</response' . "\n";
+    $SuccessResponse = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<response>\n<error>0</error>\n</response>\n";
+    $ErrorResponse = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<response>\n<error>1</error>\n</response>\n";
 
-    /* Get trackback info from POST request */
-    if (isset ($_POST['url'])) {
-      $Url = stripslashes ($_POST['url']);
-    }
-    if (isset ($_POST['title'])) {
-      $Title = stripslashes ($_POST['title']);
-    }
-    if (isset ($_POST['blog_name'])) {
-      $BlogName = stripslashes ($_POST['blog_name']);
-    }
-    if (isset ($_POST['excerpt'])) {
-      $Excerpt = stripslashes ($_POST['excerpt']);
-    }
+    $Referer = isset ($_SERVER['HTTP_REFERER']) && is_string ($_SERVER['HTTP_REFERER'])
+      ? $_SERVER['HTTP_REFERER']
+      : '';
+    $FormReferer = str_replace ('&amp;', '&', CreateBlogLink ('trackback=' . $PostId));
+    $IsFromForm = ($Referer !== '' && $Referer === $FormReferer);
 
-    /* Do nothing if trackbacks are disabled for this post */
+    $Url = PosterStripControlChars (PosterPostString ('url', ''));
+    $Title = PosterStripControlChars (strip_tags (PosterPostString ('title', '')));
+    $BlogName = PosterStripControlChars (strip_tags (PosterPostString ('blog_name', '')));
+    $Excerpt = strip_tags (PosterPostString ('excerpt', ''));
+
     if (!TrackbacksEnabled ($PostId)) {
-
-      if (!strcmp ($_SERVER['HTTP_REFERER'],
-                   CreateBlogLink ('trackback=' . $PostId))) {
-        $Check = FALSE;
+      if ($IsFromForm) {
+        return FALSE;
       }
-      else {
+      header ('Content-Type: text/xml; charset=utf-8');
+      echo $ErrorResponse;
+      exit (1);
+    }
+
+    $SafeUrl = PosterSanitizeUrl ($Url, false);
+    if ($SafeUrl === '') {
+      if ($IsFromForm) {
+        return FALSE;
+      }
+      header ('Content-Type: text/xml; charset=utf-8');
+      echo $ErrorResponse;
+      exit (1);
+    }
+
+    if (isset ($BlacklistFilter) && !strcmp ($BlacklistFilter, 'Enabled')) {
+      $Blacklist = ReadBlacklist ();
+      $Combined = $Title . "\n" . $BlogName . "\n" . $Excerpt . "\n" . $SafeUrl;
+      foreach ($Blacklist as $Pattern) {
+        $Pattern = trim ((string) $Pattern);
+        if ($Pattern === '') {
+          continue;
+        }
+        $Delimited = '/' . str_replace ('/', '\\/', $Pattern) . '/i';
+        if (@preg_match ($Delimited, $Combined) === 1) {
+          $Check = FALSE;
+          break;
+        }
+      }
+    }
+
+    if ($Check) {
+      $Now = PosterCurrentTimestamp ();
+      $TrackbackId = date ('YmdHis', $Now);
+      $TrackbacksDir = $BlogRoot . $DataDir . $PostId . '/trackbacks/';
+
+      while (file_exists ($TrackbacksDir . $TrackbackId)) {
+        $Now++;
+        $TrackbackId = date ('YmdHis', $Now);
+      }
+
+      $Excerpt = str_replace (array ("\r\n", "\r"), "\n", $Excerpt);
+      $Excerpt = PurgeNewline ($Excerpt);
+      $Excerpt = preg_replace ('/^(URL: |TITLE: |BLOG_NAME: )/m', ' $1', $Excerpt);
+
+      $File = 'URL: ' . $SafeUrl . "\n" .
+              'TITLE: ' . $Title . "\n" .
+              'BLOG_NAME: ' . $BlogName . "\n" .
+              $Excerpt . "\n";
+
+      $Check = LockedFileWrite ($TrackbacksDir . $TrackbackId, $File);
+      if ($Check) {
+        PosterInvalidateIndex ();
+      }
+
+      if (!$IsFromForm) {
+        header ('Content-Type: text/xml; charset=utf-8');
+        if ($Check) {
+          echo $SuccessResponse;
+          exit (0);
+        }
         echo $ErrorResponse;
         exit (1);
       }
     }
-
-    /* If there is no trackback URL, just exit */
-    if ($Check) {
-      if (!strcmp ($Url, '')) {
-
-        /* The tackback was generated using the form */
-        if (!strcmp ($_SERVER['HTTP_REFERER'],
-                     CreateBlogLink ('trackback=' . $PostId))) {
-          $Check = FALSE;
-        }
-
-        /* The trackback comes from a blog */
-        else {
-          echo $ErrorResponse;
-          exit (1);
-        }
-      }
-    }
-
-    /* Everything is fine, save the trackback */
-    if ($Check) {
-
-      /* Create timestamp */
-      $Now = strtotime (TimeOffsetString (), time ());
-      $TrackbackId = strftime ('%Y%m%d%H%M%S', $Now);
-
-      /* Normalize excerpt */
-      $Excerpt = str_replace ("\r\n", "\n", $Excerpt);
-      $Excerpt = PurgeNewline ($Excerpt);
-
-      /* Create file */
-      $File = 'URL: ' . $Url .'
-TITLE: ' . $Title . '
-BLOG_NAME: ' . $BlogName . '
-' . $Excerpt . "\n";
-
-      /* Write trackback to file */
-      $Check = LockedFileWrite ($BlogRoot . $DataDir . $PostId .
-                                '/trackbacks/' . $TrackbackId, $File);
-
-      /* Reply with a success message if the trackback came from a blog */
-       if (strcmp ($_SERVER['HTTP_REFERER'],
-                  CreateBlogLink ('trackback=' . $PostId))) {
-
-        if ($Check) {
-
-          echo $SuccessResponse;
-          exit (0);
-        }
-        else {
-          echo $ErrorResponse;
-          exit (1);
-	    }
-      }
+    else if (!$IsFromForm) {
+      header ('Content-Type: text/xml; charset=utf-8');
+      echo $ErrorResponse;
+      exit (1);
     }
 
     return $Check;

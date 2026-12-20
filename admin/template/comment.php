@@ -7,7 +7,7 @@
   /* Create the link only if the user can delete comments, or is the author
    * of the comment */
   if ((UserCan ('delete_comment')) || (!strcmp ($CommentAuthorLogin, $UserLogin))) {
-    echo '<a href="confirm.php?comment=' . $PostId . '-' . $CommentId . '">';
+    echo '<a href="confirm.php?comment=' . rawurlencode ($PostId . '-' . $CommentId) . '">';
   }
   echo 'Delete';
   if ((UserCan ('delete_comment')) || (!strcmp ($CommentAuthorLogin, $UserLogin))) {

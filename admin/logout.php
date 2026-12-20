@@ -22,39 +22,36 @@
   $ModuleName = 'Logout';
   $BlogRoot = '../';
   $TemplateDir = 'admin/template/';
-  $PosterVersion = '1.0.12';
+  $PosterVersion = '1.1.0';
 
-  /* The user has a cookie */
-  if ((isset ($_COOKIE['Poster'])) && ($_COOKIE['Poster'])) {
+  ob_start ();
+  require ($BlogRoot . 'config.php');
+  require ($BlogRoot . 'include/poster.php');
 
-    /* Start session */
-    session_name ('Poster');
-    session_start ();
+  PosterSendSecurityHeaders (true);
 
-    /* Include config file and functions */
-    ob_start ();
-    require ($BlogRoot . 'config.php');
-    require ($BlogRoot . 'include/poster.php');
-
-    /* Delete the authentication token for this blog */
+  if (PosterInitSession (false)) {
     if (isset ($_SESSION[$BlogUrl])) {
       unset ($_SESSION[$BlogUrl]);
     }
 
-    /* The session is empty */
-    if (count ($_SESSION) == 0) {
-
-      /* Destroy the session */
+    if (count ($_SESSION) === 0 || (count ($_SESSION) === 1 && isset ($_SESSION['_csrf_token']))) {
+      $_SESSION = array ();
       session_destroy ();
+      setcookie ('Poster', '', array (
+        'expires'  => time () - 3600,
+        'path'     => '/',
+        'secure'   => PosterIsHttps (),
+        'httponly' => true,
+        'samesite' => 'Lax',
+      ));
+    }
+    else {
       session_write_close ();
-
-      /* Delete the cookie as well */
-      setcookie ('Poster', '', time () - 1, '/');
     }
   }
 
-  /* Redirect to login page */
+  ob_end_clean ();
   header ('Location: index.php');
-
-  ob_end_flush ();
+  exit;
 ?>

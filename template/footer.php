@@ -1,70 +1,50 @@
-                </div>
-            </div>
+                    </div>
+                </main>
 
-            <hr class="hidden" />
+                <aside id="navigation_container" aria-label="Blog sidebar">
+                    <div id="navigation">
 
-            <div id="navigation_container">
-                <div id="navigation">
+                        <section class="nav-section">
+                            <h2 class="first">About</h2>
+                            <p class="nav-description"><$BlogDescription$></p>
+                        </section>
 
-                    <ul class="links">
-
-                        <li><h2 class="first">Description</h2>
-                            <ul class="links">
-<li><$BlogDescription$></li>
-                             </ul>
-                        </li>
-
-                        <li><h2>Archives</h2>
-                            <ul class="links">
-<li><a href="<$BlogUrl$>">Index</a></li>
-<$BlogArchive$>
-                            </ul>
-                        </li>
-
-                        <li><h2>Categories</h2>
+                        <section class="nav-section">
+                            <h2>Categories</h2>
                             <ul class="links">
 <$BlogCategories$>
                             </ul>
-                        </li>
+                        </section>
 
-                        <li><h2>Authors</h2>
+                        <section class="nav-section">
+                            <h2>Archives</h2>
+                            <ul class="links archive-links">
+<li><a href="<$BlogUrl$>">All posts (Index)</a></li>
+<$BlogArchive$>
+                            </ul>
+                        </section>
+
+                        <section class="nav-section">
+                            <h2>Authors</h2>
                             <ul class="links">
 <$BlogAuthors$>
                             </ul>
-                        </li>
+                        </section>
 
-                        <li><h2>Feeds</h2>
+                        <section class="nav-section">
+                            <h2>Feeds</h2>
                             <ul class="links">
-<li><a href="<$BlogRoot$>feed/rss.php"><acronym title="Really Simple Syndacation">RSS</acronym> 2.0</a></li>
+<li><a href="<$BlogRoot$>feed/rss.php"><abbr title="Really Simple Syndication">RSS</abbr> 2.0</a></li>
                             </ul>
-                        </li>
-                    </ul>
+                        </section>
 
-                    <p style="margin-bottom: 0px">
-<a href="http://kiyuko.org/software/poster"><img src="<$BlogRoot$>template/poster_blog.png" width="80" height="15" alt="Poster blog" /></a><br />
-<a href="http://www.php.net/"><img src="<$BlogRoot$>template/php_powered.png" width="80" height="15" alt="PHP powered" /></a>
-                    </p>
-                </div>
+                    </div>
+                </aside>
             </div>
 
-            <hr class="hidden" />
-
-            <div id="footer">
-<a href="http://kiyuko.org/software/poster">Poster</a> <$PosterVersion$> |
-Valid <a href="http://validator.w3.org/check?uri=referer"><acronym title="Extensible Hypertext Markup Language">XHTML</acronym> 1.1</a> |
-<?php
-/* NOTICE: this is a PHP comment so it won't show in the output.
- *         If you don't need this comment, you can delete the whole PHP block.
- *
- * If you want the link below to validate your CSS instead of just linking to
- * the CSS validator (raccomended), replace the URL with something like:
- *
- * http://jigsaw.w3.org/css-validator/validator?uri=http://www.foo.org/foo.css
- */
-?>
-Valid <a href="http://jigsaw.w3.org/css-validator/"><acronym title="Cascading Style Sheet">CSS</acronym></a>
-            </div>
+            <footer id="footer">
+                <p>Powered by <a href="https://kiyuko.org/software/poster">Poster</a> <$PosterVersion$> &middot; <a href="<$BlogRoot$>feed/rss.php">RSS 2.0</a></p>
+            </footer>
         </div>
     </body>
 </html>
-

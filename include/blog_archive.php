@@ -21,91 +21,52 @@
 
   function BlogArchive ()
   {
-    global $BlogRoot, $BlogUrl, $DataDir, $TemplateDir, $Posts;
+    global $BlogRoot, $TemplateDir, $Posts;
 
     $BlogArchive = '';
 
-    /* Check there is at least one post */
-    if (count ($Posts) > 0) {
+    if (!is_array ($Posts) || count ($Posts) === 0) {
+      return $BlogArchive;
+    }
 
-      /* Take the first 6 characters from the post's timestamp -- that is,
-       * year and month */
-      $Previous = '';
-      $Current = substr ($Posts[0], 0, 6);
-      $ArchivePostsNumber = 1;
-
-      $i = 1;
-      while (isset ($Posts[$i])) {
-
-        /* Update previous and current post */
-        $Previous = $Current;
-        $Current = substr ($Posts[$i], 0, 6);
-
-        /* If the year and the month are the same, increase the posts count */
-        if (!strcmp ($Previous, $Current)) {
-          $ArchivePostsNumber++;
-        }
-
-        /* If the month is different, show the previous month and go on with
-         * the current one */
-        else {
-
-          /* Get the year and the month */
-          $ArchiveYear = substr ($Previous, 0, 4);
-          $ArchiveMonth = substr ($Previous, 4, 2);
-
-          /* Create the permalink */
-          $ArchivePermalink = CreateBlogLink ('archive=' . $Previous);
-
-          /* Create the array used for tags replacing */
-          $V = array ('a.year' => $ArchiveYear,
-                      'a.month' => $ArchiveMonth,
-                      'a.plink' => $ArchivePermalink,
-                      'a.p_num' => $ArchivePostsNumber);
-
-          /* Show the archive */
-          ob_start ();
-          include ($BlogRoot . $TemplateDir . 'archive.php');
-          $Archive = ob_get_contents ();
-          ob_end_clean ();
-          $BlogArchive .= TagsReplace ($Archive, $V);
-
-          /* Show a spacer */
-          ob_start ();
-          include ($BlogRoot . $TemplateDir . 'archive-archive_spacer.php');
-          $Spacer = ob_get_contents ();
-          ob_end_clean ();
-          $BlogArchive .= TagsReplace ($Spacer, NULL);
-
-          /* Reset posts number */
-          $ArchivePostsNumber = 1;
-        }
-
-        $i++;
+    $Buckets = array ();
+    foreach ($Posts as $PostId) {
+      $Ym = substr ((string) $PostId, 0, 6);
+      if (!isset ($Buckets[$Ym])) {
+        $Buckets[$Ym] = 0;
       }
+      $Buckets[$Ym]++;
+    }
 
-      /* Show the last one */
-      if ($Current) {
+    $Keys = array_keys ($Buckets);
+    $Total = count ($Keys);
 
-        /* Get the year and the month */
-        $ArchiveYear = substr ($Current, 0, 4);
-        $ArchiveMonth = substr ($Current, 4, 2);
+    for ($Idx = 0; $Idx < $Total; $Idx++) {
+      $Ym = $Keys[$Idx];
+      $ArchiveYear = substr ($Ym, 0, 4);
+      $ArchiveMonth = substr ($Ym, 4, 2);
+      $ArchivePermalink = CreateBlogLink ('archive=' . $Ym);
+      $ArchivePostsNumber = $Buckets[$Ym];
 
-        /* Create the permalink */
-        $ArchivePermalink = CreateBlogLink ('archive=' . $Current);
+      $V = array (
+        'a.year'  => $ArchiveYear,
+        'a.month' => $ArchiveMonth,
+        'a.plink' => $ArchivePermalink,
+        'a.p_num' => $ArchivePostsNumber,
+      );
 
-        /* Create the array used for tags replacing */
-        $V = array ('a.year' => $ArchiveYear,
-                    'a.month' => $ArchiveMonth,
-                    'a.plink' => $ArchivePermalink,
-                    'a.p_num' => $ArchivePostsNumber);
+      ob_start ();
+      include ($BlogRoot . $TemplateDir . 'archive.php');
+      $Archive = ob_get_contents ();
+      ob_end_clean ();
+      $BlogArchive .= TagsReplace ($Archive, $V);
 
-        /* Show the archive */
+      if ($Idx < ($Total - 1)) {
         ob_start ();
-        include ($BlogRoot . $TemplateDir . 'archive.php');
-        $Archive = ob_get_contents ();
+        include ($BlogRoot . $TemplateDir . 'archive-archive_spacer.php');
+        $Spacer = ob_get_contents ();
         ob_end_clean ();
-        $BlogArchive .= TagsReplace ($Archive, $V);
+        $BlogArchive .= TagsReplace ($Spacer, NULL);
       }
     }
 

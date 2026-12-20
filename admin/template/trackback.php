@@ -6,7 +6,7 @@
 
   /* Create the link only if the user can delete trackbacks */
   if (UserCan ('delete_trackback')) {
-    echo '<a href="confirm.php?trackback=' . $PostId . '-' . $TrackbackId '">';
+    echo '<a href="confirm.php?trackback=' . rawurlencode ($PostId . '-' . $TrackbackId) . '">';
   }
   echo 'Delete';
   if (UserCan ('delete_trackback')) {

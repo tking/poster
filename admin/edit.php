@@ -20,198 +20,217 @@
    */
 
   $ModuleName = 'Edit';
-  $BlogRoot = '../';
-  $TemplateDir = 'admin/template/';
-  $PosterVersion = '1.0.12';
-  
-  /* The user is not logged in: redirect to login page */
-  if ((!isset ($_COOKIE['Poster'])) || (!$_COOKIE['Poster'])) {
-    header ('Location: index.php');
-  }
-  else {
+  require ('../include/admin_bootstrap.php');
 
-    /* Start session */
-    session_name ('Poster');
-    session_start ();
+  /* Get context and query */
+  $Context = GetContext ();
+  $Query = GetQuery ($Context);
 
-    /* Include config and functions */
-    ob_start ();
-    require ($BlogRoot . 'config.php');
-    require ($BlogRoot . 'include/poster.php');
+  $CsrfError = false;
+  $ActionError = '';
 
-    /* Disable error messages if debug is turned off in the config file;
-     * otherwise, show all error and warning messages */
-    error_reporting (NULL);
-    if ($Debug == 1) {
-      error_reporting (E_ALL);
+  if (!strcmp ($_SERVER['REQUEST_METHOD'], 'POST')) {
+    if (!PosterVerifyCsrfToken ()) {
+      $CsrfError = true;
     }
-
-    /* Read users and categories */
-    $Categories = ReadCategories ();
-    $Users = ReadUsers ();
-
-    /* Get some info about the user */
-    list ($UserLogin, $UserName, $UserLink, $UserPerms) = UserInfo ();
-
-    /* Read posts, comments and trackbacks */
-    $Posts = ReadPosts ();
-    $Comments = ReadComments ();
-    $Trackbacks = ReadTrackbacks ();
-
-    /* The user is not logged in, or the authentication token is not valid */
-    if (!isset ($UserLogin)) {
-      header ('Location: logout.php');
-    }
-
-    /* Show header */
-    ob_start ();
-    include ($BlogRoot . $TemplateDir . 'header.php');
-    $Header = ob_get_contents ();
-    ob_end_clean ();
-    echo TagsReplace ($Header, NULL);
-
-    /* Get context and query */
-    $Context = GetContext ();
-    $Query = GetQuery ($Context);
-
-    /* We are editing a post */
-    if (!strcmp ($Context, 'post')) {
-
+    else if (!strcmp ($Context, 'post')) {
       $PostId = $Query;
-
-      /* Parse post */
       $Post = ParsePost ($PostId);
 
-      if ($Posts != NULL) {
+      if ($Post != NULL && ((UserCan ('edit_post')) || (!strcmp ($Post['author'], $UserLogin)))) {
+        $AuthorLogin = PosterStripControlChars ($Post['author']);
+        $Title = PosterStripControlChars (PosterPostString ('title', ''));
+        $Category = PosterStripControlChars (PosterPostString ('category', 'general'));
+        if (!isset ($Categories[$Category])) {
+          $Category = 'general';
+        }
+        $Body = PosterPostString ('body', '');
+        $Comments = PosterPostString ('comments', $CommentsDefault);
+        $Trackbacks = PosterPostString ('trackbacks', $TrackbacksDefault);
 
-        /* The user can edit the post or is the author of the post */
-        if ((UserCan ('edit_post')) || (!strcmp ($Post['author'], $UserLogin))) {
+        if (isset ($_POST['edit_timestamp'])) {
+          $Candidate = PosterPostString ('timestamp', '');
+          if (PosterValidateId ($Candidate) &&
+              ($Candidate === $Query || !is_dir ($BlogRoot . $DataDir . $Candidate))) {
+            $PostId = $Candidate;
+          }
+        }
 
-	      /* The form was submitted */
-          if (!strcmp ($_SERVER['REQUEST_METHOD'], 'POST')) {
+        if (strcmp ($PostId, $Query) !== 0) {
+          rename ($BlogRoot . $DataDir . $Query, $BlogRoot . $DataDir . $PostId);
+        }
 
-            /* Redirect to main page */
-            header ('Location: show.php');
+        if (isset ($_POST['preserve_linebreaks'])) {
+          $Body = str_replace (array ("\r\n", "\r"), "<br />\n", $Body);
+        }
+        else {
+          $Body = str_replace (array ("\r\n", "\r"), "\n", $Body);
+        }
+        $Body = PurgeNewline ($Body);
 
-            $AuthorLogin = $Post['author'];
-            $Title = '';
-            $Category = '';
-            $Body = '';
-            $Comments = $CommentsDefault;
-            $Trackbacks = $TrackbacksDefault;
+        $Body = preg_replace ('/^(AUTHOR: |CATEGORY: |TITLE: )/m', ' $1', $Body);
 
-            if (isset ($_POST['title'])) {
-              $Title = stripslashes ($_POST['title']);
-            }
-            if (isset ($_POST['category'])) {
-              $Category = stripslashes ($_POST['category']);
-            }
-            if (isset ($_POST['body'])) {
-              $Body = stripslashes ($_POST['body']);
-            }
-            if (isset ($_POST['comments'])) {
-              $Comments = stripslashes ($_POST['comments']);
-            }
-            if (isset ($_POST['trackbacks'])) {
-              $Trackbacks = stripslashes ($_POST['trackbacks']);
-            }
+        if (!strcmp ($Comments, 'Enabled')) {
+          if (file_exists ($BlogRoot . $DataDir . $PostId . '/comments/disabled')) {
+            unlink ($BlogRoot . $DataDir . $PostId . '/comments/disabled');
+          }
+        }
+        else {
+          if (!file_exists ($BlogRoot . $DataDir . $PostId . '/comments/disabled')) {
+            touch ($BlogRoot . $DataDir . $PostId . '/comments/disabled');
+          }
+        }
 
-            /* The timestamp must be edited */
-            if (isset ($_POST['edit_timestamp'])) {
+        if (!strcmp ($Trackbacks, 'Enabled')) {
+          if (file_exists ($BlogRoot . $DataDir . $PostId . '/trackbacks/disabled')) {
+            unlink ($BlogRoot . $DataDir . $PostId . '/trackbacks/disabled');
+          }
+        }
+        else {
+          if (!file_exists ($BlogRoot . $DataDir . $PostId . '/trackbacks/disabled')) {
+            touch ($BlogRoot . $DataDir . $PostId . '/trackbacks/disabled');
+          }
+        }
 
-              /* Get the selected timestamp */
-              if (isset ($_POST['timestamp'])) {
-                $PostId = stripslashes ($_POST['timestamp']);
-              }
+        $File = 'AUTHOR: ' . $AuthorLogin . "\n" .
+                'CATEGORY: ' . $Category . "\n" .
+                'TITLE: ' . $Title . "\n" .
+                $Body . "\n";
 
-              /* Check the timestamp is valid */
-              if ((!IsNumber ($PostId)) || (strlen ($PostId) != 14)) {
-                $PostId = $Query;
-              }
-            }
+        LockedFileWrite ($BlogRoot . $DataDir . $PostId . '/post', $File);
+        PosterInvalidateIndex ();
 
-            /* Move the post if editing timestamp */
-            if (strcmp ($PostId, $Query)) {
-              rename ($BlogRoot . $DataDir . $Query , $BlogRoot . $DataDir . $PostId);
-            }
+        ob_end_clean ();
+        header ('Location: show.php');
+        exit;
+      }
+    }
+    else if (!strcmp ($Context, 'user')) {
+      if (isset ($Users[$Query]) && ((UserCan ('edit_user')) || (!strcmp ($Query, $UserLogin)))) {
+        $User = $Users[$Query];
 
-            /* Edit the body */
-            if (isset ($_POST['preserve_linebreaks'])) {
-              $Body = str_replace ("\r\n", "<br />\n", $Body);
-            }
-            else {
-              $Body = str_replace ("\r\n", "\n", $Body);
-            }
-            $Body = PurgeNewline ($Body);
+        $CurrentPassword = PosterPostString ('current_password', '');
+        $NewPassword = PosterPostString ('password', '');
+        $ConfirmPassword = PosterPostString ('confirm_password', '');
 
-            /* This trick is to avoid fake meta data */
-            $Body = str_replace ('AUTHOR:', ' AUTHOR:', $Body);
-            $Body = str_replace ('CATEGORY:', ' CATEGORY:', $Body);
-            $Body = str_replace ('TITLE:', ' TITLE:', $Body);
+        if ($NewPassword !== '') {
+          if (!PosterVerifyPassword ($CurrentPassword, $User['password'])) {
+            $ActionError = 'Current password is incorrect.';
+          }
+          else if (!hash_equals ($NewPassword, $ConfirmPassword)) {
+            $ActionError = 'New password and confirmation do not match.';
+          }
+          else {
+            $User['password'] = PosterHashPassword ($NewPassword);
+          }
+        }
 
-            /* Comments are allowed for this post */
-            if (!strcmp ($Comments, 'Enabled')) {
-              if (file_exists ($BlogRoot . $DataDir . $PostId . '/comments/disabled'))
-                unlink ($BlogRoot . $DataDir . $PostId . '/comments/disabled');
-            }
-
-            /* Comments are not allowed */
-            else {
-              if (!file_exists ($BlogRoot . $DataDir . $PostId . '/comments/disabled'))
-                touch ($BlogRoot . $DataDir . $PostId . '/comments/disabled');
-            }
-
-            /* Trackbacks are allowed for this post */
-            if (!strcmp ($Trackbacks, 'Enabled')) {
-              if (file_exists ($BlogRoot . $DataDir . $PostId . '/trackbacks/disabled'))
-                unlink ($BlogRoot . $DataDir . $PostId . '/trackbacks/disabled');
-            }
-
-            /* Trackbacks are not allowed */
-            else {
-              if (!file_exists ($BlogRoot . $DataDir . $PostId . '/trackbacks/disabled'))
-                touch ($BlogRoot . $DataDir . $PostId . '/trackbacks/disabled');
-            }
-
-            /* Create the post file*/
-            $File = 'AUTHOR: ' . $AuthorLogin . '
-CATEGORY: ' . $Category . '
-TITLE: ' . $Title . '
-' . $Body . "\n";
-
-            /* Write the post to file */
-            LockedFileWrite ($BlogRoot . $DataDir . $PostId . '/post', $File);
+        if ($ActionError === '') {
+          if (isset ($_POST['name'])) {
+            $User['name'] = PosterStripControlChars (PosterPostString ('name', $User['name']));
+          }
+          if (isset ($_POST['link'])) {
+            $User['link'] = PosterStripControlChars (PosterPostString ('link', $User['link']));
           }
 
-          /* Show the form */
-          else {
-            echo ' <form method="post" action="edit.php?post=' . $PostId . '"><div>
+          /* A user can't edit their own permissions or anonymous permissions */
+          if (strcmp ($User['login'], $UserLogin) !== 0 && strcmp ($User['login'], 'anonymous') !== 0) {
+            $Perms = '0000000';
+            if (isset ($_POST['create_post']))        { $Perms[0] = (string) ((int) $Perms[0] + 4); }
+            if (isset ($_POST['edit_post']))          { $Perms[0] = (string) ((int) $Perms[0] + 2); }
+            if (isset ($_POST['delete_post']))        { $Perms[0] = (string) ((int) $Perms[0] + 1); }
+            if (isset ($_POST['delete_comment']))     { $Perms[1] = (string) ((int) $Perms[1] + 1); }
+            if (isset ($_POST['delete_trackback']))   { $Perms[2] = (string) ((int) $Perms[2] + 1); }
+            if (isset ($_POST['create_category']))    { $Perms[3] = (string) ((int) $Perms[3] + 4); }
+            if (isset ($_POST['edit_category']))      { $Perms[3] = (string) ((int) $Perms[3] + 2); }
+            if (isset ($_POST['delete_category']))    { $Perms[3] = (string) ((int) $Perms[3] + 1); }
+            if (isset ($_POST['create_user']))        { $Perms[4] = (string) ((int) $Perms[4] + 4); }
+            if (isset ($_POST['edit_user']))          { $Perms[4] = (string) ((int) $Perms[4] + 2); }
+            if (isset ($_POST['delete_user']))        { $Perms[4] = (string) ((int) $Perms[4] + 1); }
+            if (isset ($_POST['edit_configuration'])) { $Perms[6] = (string) ((int) $Perms[6] + 2); }
+            $User['perms'] = $Perms;
+          }
+
+          $Users[$Query] = $User;
+          WriteUsers ();
+
+          if ($User['login'] === $UserLogin) {
+            $_SESSION[$BlogUrl]['pw_fingerprint'] = hash ('sha256', $User['password']);
+            session_write_close ();
+          }
+
+          ob_end_clean ();
+          header ('Location: users.php');
+          exit;
+        }
+      }
+    }
+    else if (!strcmp ($Context, 'category')) {
+      if (isset ($Categories[$Query]) && UserCan ('edit_category')) {
+        $Category = $Categories[$Query];
+        if (isset ($_POST['long'])) {
+          $Category['long'] = PosterStripControlChars (PosterPostString ('long', $Category['long']));
+        }
+        $Categories[$Query] = $Category;
+        WriteCategories ();
+        PosterInvalidateIndex ();
+
+        ob_end_clean ();
+        header ('Location: categories.php');
+        exit;
+      }
+    }
+  }
+
+  /* Show header */
+  ob_start ();
+  include ($BlogRoot . $TemplateDir . 'header.php');
+  $Header = ob_get_contents ();
+  ob_end_clean ();
+  echo TagsReplace ($Header, NULL);
+
+  if ($CsrfError) {
+    echo '<p><strong>Invalid CSRF token. Changes were not saved.</strong></p>' . "\n";
+  }
+  else if ($ActionError !== '') {
+    echo '<p><strong>' . PosterEscapeHtml ($ActionError) . '</strong></p>' . "\n";
+  }
+
+  /* We are editing a post */
+  if (!strcmp ($Context, 'post')) {
+    $PostId = $Query;
+    $Post = ParsePost ($PostId);
+
+    if ($Post != NULL) {
+      if ((UserCan ('edit_post')) || (!strcmp ($Post['author'], $UserLogin))) {
+        echo ' <form method="post" action="edit.php?post=' . rawurlencode ($PostId) . '"><div>
+' . PosterCsrfField () . '
 <fieldset>
 <legend><strong>Content</strong></legend>
 <table style="width: 100%; border: 0">
 <tr><td style="width: 30%">
 <label for="title">Title</label>
 </td><td style="width: 70%">
-<input id="title" name="title" type="text" value="' . htmlentities ($Post['title'], ENT_COMPAT, 'UTF-8') . '" style="width: 100%" />
+<input id="title" name="title" type="text" value="' . PosterEscapeHtml ($Post['title']) . '" style="width: 100%" />
 </td></tr>
 <tr><td style="width: 30%">
 <label for="category">Category</label>
 </td><td style="width: 70%">
 <select id="category" name="category" style="width: 100%">' . "\n";
 
-            foreach ($Categories as $Category) {
-              echo '<option value="' . $Category['short'] . '"';
-              if (!strcmp ($Category['short'], $Post['category'])) {
-                echo ' selected="selected"';
-              }
-              echo '>' . $Category['long'] . '</option>' . "\n";
-            }
-            echo '</select>
+        foreach ($Categories as $Category) {
+          echo '<option value="' . PosterEscapeHtml ($Category['short']) . '"';
+          if (!strcmp ($Category['short'], $Post['category'])) {
+            echo ' selected="selected"';
+          }
+          echo '>' . PosterEscapeHtml ($Category['long']) . '</option>' . "\n";
+        }
+        echo '</select>
 </td></tr>
 <tr><td style="width: 30%; vertical-align: top">
 <label for="body">Body</label>
 </td><td style="width: 70%">
-<textarea id="body" name="body" cols="50" rows="10" style="width: 100%">' . htmlentities ($Post['body'], ENT_COMPAT, 'UTF-8') . '</textarea>
+<textarea id="body" name="body" cols="50" rows="10" style="width: 100%">' . PosterEscapeHtml ($Post['body']) . '</textarea>
 </td></tr>
 <tr><td style="width: 30%">
 &nbsp;
@@ -233,7 +252,7 @@ TITLE: ' . $Title . '
 <tr><td style="width: 30%">
 <label for="timestamp">Timestamp</label>
 </td><td style="width: 70%">
-<input id="timestamp" name="timestamp" type="text" value="' . $PostId . '" />
+<input id="timestamp" name="timestamp" type="text" value="' . PosterEscapeHtml ($PostId) . '" />
 <label for="edit_timestamp">Edit timestamp?</label>
 <input id="edit_timestamp" name="edit_timestamp" type="checkbox" />
 </td></tr>
@@ -242,15 +261,15 @@ TITLE: ' . $Title . '
 </td><td style="width: 70%">
 <select id="comments" name="comments">
 <option value="Enabled"';
-          if (CommentsEnabled ($PostId)) {
-            echo ' selected="selected"';
-          }
-          echo '>Enabled</option>
+        if (CommentsEnabled ($PostId)) {
+          echo ' selected="selected"';
+        }
+        echo '>Enabled</option>
 <option value="Disabled"';
-          if (!CommentsEnabled ($PostId)) {
-            echo ' selected="selected"';
-          }
-          echo '>Disabled</option>
+        if (!CommentsEnabled ($PostId)) {
+          echo ' selected="selected"';
+        }
+        echo '>Disabled</option>
 </select>
 </td></tr>
 <tr><td style="width: 30%">
@@ -258,15 +277,15 @@ TITLE: ' . $Title . '
 </td><td style="width: 70%">
 <select id="trackbacks" name="trackbacks">
 <option value="Enabled"';
-          if (TrackbacksEnabled ($PostId)) {
-            echo ' selected="selected"';
-          }
-          echo '>Enabled</option>
+        if (TrackbacksEnabled ($PostId)) {
+          echo ' selected="selected"';
+        }
+        echo '>Enabled</option>
 <option value="Disabled"';
-          if (!TrackbacksEnabled ($PostId)) {
-            echo ' selected="selected"';
-          }
-          echo '>Disabled</option>
+        if (!TrackbacksEnabled ($PostId)) {
+          echo ' selected="selected"';
+        }
+        echo '>Disabled</option>
 </select>
 </td></tr>
 <tr><td style="width: 30%">
@@ -277,136 +296,42 @@ TITLE: ' . $Title . '
 </table>
 </fieldset>
       </div></form>' . "\n";
-          }
-        }
-
-        /* The user can't edit the post */
-        else {
-          echo '<p>You are not allowed to edit this post.</p>' . "\n";
-        }
       }
-
-      /* The post doesn't exist */
       else {
-        echo '<p>The post doesn\'t exist.</p>' . "\n";
+        echo '<p>You are not allowed to edit this post.</p>' . "\n";
       }
     }
+    else {
+      echo '<p>The post doesn\'t exist.</p>' . "\n";
+    }
+  }
 
-    /* We are editing an user */
-    else if (!strcmp ($Context, 'user')) {
+  /* We are editing a user */
+  else if (!strcmp ($Context, 'user')) {
+    if (isset ($Users[$Query])) {
+      if ((UserCan ('edit_user')) || (!strcmp ($Query, $UserLogin))) {
+        $User = $Users[$Query];
+        $Perms = $User['perms'];
 
-      /* The user exists */
-      if (isset ($Users[$Query])) {
-
-        /* The user can edit */
-        if ((UserCan ('edit_user')) || (!strcmp ($Query, $UserLogin))) {
-
-          /* The user if submitting the form */
-          if (!strcmp ($_SERVER['REQUEST_METHOD'], 'POST')) {
-
-            /* Redirect to users page */
-            header ('Location: users.php');
-
-            $User = $Users[$Query];
-
-            /* Check if the current password was inserted */
-            if (isset ($_POST['current_password'])) {
-
-              /* Check the inserted password matches the one in the database */
-              if (!strcmp (md5 ($_POST['current_password']), $User['password'])) {
-
-                if (isset ($_POST['password'])) {
-
-                  /* Check the new password was confirmed correctly */
-                  if (!strcmp ($_POST['password'], $_POST['confirm_password'])) {
-                    $User['password'] = md5 (stripslashes ($_POST['password']));
-                  }
-                }
-              }
-            }
-            if (isset ($_POST['name'])) {
-              $User['name'] = stripslashes ($_POST['name']);
-            }
-            if (isset ($_POST['link'])) {
-              $User['link'] = stripslashes ($_POST['link']);
-            }
-
-            /* A user can't edit his own permissions */
-            if (strcmp ($User['login'], $UserLogin)) {
-
-              /* Start with no permissions */
-              $Perms = '0000000';
-
-              if (isset ($_POST['create_post'])) {
-                $Perms[0] = $Perms[0] + 4;
-              }
-              if (isset ($_POST['edit_post'])) {
-                $Perms[0] = $Perms[0] + 2;
-              }
-              if (isset ($_POST['delete_post'])) {
-                $Perms[0] = $Perms[0] + 1;
-              }
-              if (isset ($_POST['delete_comment'])) {
-                $Perms[1] = $Perms[1] + 1; 
-              }
-              if (isset ($_POST['delete_trackback'])) {
-                $Perms[2] = $Perms[2] + 1; 
-              }
-              if (isset ($_POST['create_category'])) {
-                $Perms[3] = $Perms[3] + 4; 
-              }
-              if (isset ($_POST['edit_category'])) {
-                $Perms[3] = $Perms[3] + 2; 
-              }
-              if (isset ($_POST['delete_category'])) {
-                $Perms[3] = $Perms[3] + 1; 
-              }
-              if (isset ($_POST['create_user'])) {
-                $Perms[4] = $Perms[4] + 4; 
-              }
-              if (isset ($_POST['edit_user'])) {
-                $Perms[4] = $Perms[4] + 2; 
-              }
-              if (isset ($_POST['delete_user'])) {
-                $Perms[4] = $Perms[4] + 1; 
-              }
-              if (isset ($_POST['edit_configuration'])) {
-                $Perms[6] = $Perms[6] + 2; 
-              }
-              $User['perms'] = $Perms;
-            }
-
-            /* Save the user, and write the list back to file */
-            $Users[$Query] = $User;
-            WriteUsers ();
-          }
-
-          /* Show the form */
-          else {
-
-            /* Get the user */
-            $User = $Users[$Query];
-            $Perms = $User['perms'];
-
-            /* This part is common for all users */
-            echo '<form method="post" action="edit.php?user=' . $User['login'] . '"><div>
+        echo '<form method="post" action="edit.php?user=' . rawurlencode ($User['login']) . '"><div>
+' . PosterCsrfField () . '
 <fieldset>
 <legend><strong>User info</strong></legend>
 <table style="width: 100%; border: 0px">
 <tr><td style="width: 30%">
 Login
 </td><td style="width: 70%">
-<input type="text" name="login" id="login" value="' . htmlentities ($User['login'], ENT_COMPAT, 'UTF-8') . '" disabled="disabled" style="width: 100%" />
+<input type="text" name="login" id="login" value="' . PosterEscapeHtml ($User['login']) . '" disabled="disabled" style="width: 100%" />
 </td></tr>
 <tr><td style="width: 30%">
 <label for="name">Name</label>
 </td><td style="width: 70%">
-<input type="text" id="name" name="name" value="' . htmlentities ($User['name'], ENT_COMPAT, 'UTF-8') . '" style="width: 100%" />
+<input type="text" id="name" name="name" value="' . PosterEscapeHtml ($User['name']) . '" style="width: 100%" />
 </td></tr>
 <tr><td style="width: 30%">
 <label for="link">Link</label>
 </td><td style="width: 70%">
-<input type="text" id="link" name="link" value="' . htmlentities ($User['link'], ENT_COMPAT, 'UTF-8') . '" style="width: 100%" />
+<input type="text" id="link" name="link" value="' . PosterEscapeHtml ($User['link']) . '" style="width: 100%" />
 </td></tr>
 <tr><td style="width: 30%">
 <input type="submit" value="Save user" />
@@ -414,10 +339,8 @@ Login
 </table>
 </fieldset>' . "\n";
 
-            /* You can't edit your own permission, neither you can edit the
-               anonymous user's permissions */
-            if ((strcmp ($User['login'], $UserLogin)) && (strcmp ($User['login'], 'anonymous'))) {
-              echo '<fieldset>
+        if ((strcmp ($User['login'], $UserLogin)) && (strcmp ($User['login'], 'anonymous'))) {
+          echo '<fieldset>
 <legend><strong>Permissions</strong></legend>
 <table style="width: 100%; border: 0px">
 <tr><td style="width: 30%">
@@ -425,24 +348,24 @@ Posts
 </td><td style="width: 20%">
 <label for="create_post">Create</label>
 <input type="checkbox" id="create_post" name="create_post" ';
-              if (($Perms[0] == 4) || ($Perms[0] == 5) || ($Perms[0] == 6) || ($Perms[0] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[0] == 4) || ($Perms[0] == 5) || ($Perms[0] == 6) || ($Perms[0] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td><td style="width: 20%">
 <label for="edit_post">Edit</label>
 <input type="checkbox" id="edit_post" name="edit_post" ';
-              if (($Perms[0] == 2) || ($Perms[0] == 3) || ($Perms[0] == 6) || ($Perms[0] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[0] == 2) || ($Perms[0] == 3) || ($Perms[0] == 6) || ($Perms[0] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td><td style="width: 20%">
 <label for="delete_post">Delete</label>
 <input type="checkbox" id="delete_post" name="delete_post" ';
-              if (($Perms[0] == 1) || ($Perms[0] == 3) || ($Perms[0] == 5) || ($Perms[0] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[0] == 1) || ($Perms[0] == 3) || ($Perms[0] == 5) || ($Perms[0] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td></tr>
 <tr><td style="width: 30%">
 Comments
@@ -451,10 +374,10 @@ Comments
 </td><td style="width: 20%">
 <label for="delete_comment">Delete</label>
 <input type="checkbox" id="delete_comment" name="delete_comment" ';
-              if (($Perms[1] == 1) || ($Perms[1] == 3) || ($Perms[1] == 5) || ($Perms[1] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[1] == 1) || ($Perms[1] == 3) || ($Perms[1] == 5) || ($Perms[1] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td></tr>
 <tr><td style="width: 30%">
 Trackbacks
@@ -463,58 +386,58 @@ Trackbacks
 </td><td style="width: 20%">
 <label for="delete_trackback">Delete</label>
 <input type="checkbox" id="delete_trackback" name="delete_trackback" ';
-              if (($Perms[2] == 1) || ($Perms[2] == 3) || ($Perms[2] == 5) || ($Perms[2] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[2] == 1) || ($Perms[2] == 3) || ($Perms[2] == 5) || ($Perms[2] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td></tr>
 <tr><td style="width: 30%">
 Categories
 </td><td style="width: 20%">
 <label for="create_category">Create</label>
 <input type="checkbox" id="create_category" name="create_category" ';
-              if (($Perms[3] == 4) || ($Perms[3] == 5) || ($Perms[3] == 6) || ($Perms[3] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[3] == 4) || ($Perms[3] == 5) || ($Perms[3] == 6) || ($Perms[3] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td><td style="width: 20%">
 <label for="edit_category">Edit</label>
 <input type="checkbox" id="edit_category" name="edit_category" ';
-              if (($Perms[3] == 2) || ($Perms[3] == 3) || ($Perms[3] == 6) || ($Perms[3] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[3] == 2) || ($Perms[3] == 3) || ($Perms[3] == 6) || ($Perms[3] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td><td style="width: 20%">
 <label for="delete_category">Delete</label>
 <input type="checkbox" id="delete_category" name="delete_category" ';
-              if (($Perms[3] == 1) || ($Perms[3] == 3) || ($Perms[3] == 5) || ($Perms[3] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[3] == 1) || ($Perms[3] == 3) || ($Perms[3] == 5) || ($Perms[3] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td></tr>
 <tr><td style="width: 30%">
 Users
 </td><td style="width: 20%">
 <label for="create_user">Create</label>
 <input type="checkbox" id="create_user" name="create_user" ';
-              if (($Perms[4] == 4) || ($Perms[4] == 5) || ($Perms[4] == 6) || ($Perms[4] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[4] == 4) || ($Perms[4] == 5) || ($Perms[4] == 6) || ($Perms[4] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td><td style="width: 20%">
 <label for="edit_user">Edit</label>
 <input type="checkbox" id="edit_user" name="edit_user" ';
-              if (($Perms[4] == 2) || ($Perms[4] == 3) || ($Perms[4] == 6) || ($Perms[4] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[4] == 2) || ($Perms[4] == 3) || ($Perms[4] == 6) || ($Perms[4] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td><td style="width: 20%">
 <label for="delete_user">Delete</label>
 <input type="checkbox" id="delete_user" name="delete_user" ';
-              if (($Perms[4] == 1) || ($Perms[4] == 3) || ($Perms[4] == 5) || ($Perms[4] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[4] == 1) || ($Perms[4] == 3) || ($Perms[4] == 5) || ($Perms[4] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td></tr>
 <tr><td style="width: 30%">
 Configuration
@@ -522,10 +445,10 @@ Configuration
 </td><td style="width: 20%">
 <label for="edit_configuration">Edit</label>
 <input type="checkbox" id="edit_configuration" name="edit_configuration" ';
-              if (($Perms[6] == 2) || ($Perms[6] == 3) || ($Perms[6] == 6) || ($Perms[6] == 7)) {
-                echo 'checked="checked" ';
-              }
-              echo '/>
+          if (($Perms[6] == 2) || ($Perms[6] == 3) || ($Perms[6] == 6) || ($Perms[6] == 7)) {
+            echo 'checked="checked" ';
+          }
+          echo '/>
 </td><td style="width: 20%">
 </td></tr>
 <tr><td style="width: 30%">
@@ -533,11 +456,10 @@ Configuration
 </td></tr>
 </table>
 </fieldset>' . "\n";
-            }
+        }
 
-            /* You can't change the password for the anonymous user */
-            if (strcmp ($User['login'], 'anonymous')) {
-              echo '<fieldset>
+        if (strcmp ($User['login'], 'anonymous')) {
+          echo '<fieldset>
 <legend><strong>Change password</strong></legend>
 <table style="width: 100%; border: 0px">
 <tr><td style="width: 30%">
@@ -562,66 +484,38 @@ Configuration
 </td></tr>
 </table>
 </fieldset>' . "\n";
-            }
-
-            echo '</div></form>' . "\n";
-          }
         }
 
-        /* The user is not allowed to perform this action */
-        else {
-          echo '<p>You are not allowed to edit this user.</p>' . "\n";
-        }
+        echo '</div></form>' . "\n";
       }
-
-      /* The user doesn't exist */
       else {
-        echo '<p>The user doesn\' exists.</p>' . "\n";
+        echo '<p>You are not allowed to edit this user.</p>' . "\n";
       }
     }
+    else {
+      echo '<p>The user doesn\'t exist.</p>' . "\n";
+    }
+  }
 
-    /* We are editing a category */
-    else if (!strcmp ($Context, 'category')) {
-
-      /* The category exists */
-      if (isset ($Categories[$Query])) {
-
-        /* The user can edit the category */
-        if (UserCan ('edit_category')) {
-
-          /* The user is submitting the form */
-          if (!strcmp ($_SERVER['REQUEST_METHOD'], 'POST')) {
-
-            /* Redirect to categories page */
-            header ('Location: categories.php');
-
-            $Category = $Categories[$Query];
-
-            if (isset ($_POST['long'])) {
-              $Category['long'] = stripslashes ($_POST['long']);
-            }
-
-            /* Save the category and write the list to file */
-            $Categories[$Query] = $Category;
-            WriteCategories ();
-          }
-
-          /* Show the form */
-          else {
-            $Category = $Categories[$Query];
-            echo '<form method="post" action="edit.php?category=' . $Query . '"><div>
+  /* We are editing a category */
+  else if (!strcmp ($Context, 'category')) {
+    if (isset ($Categories[$Query])) {
+      if (UserCan ('edit_category')) {
+        $Category = $Categories[$Query];
+        echo '<form method="post" action="edit.php?category=' . rawurlencode ($Query) . '"><div>
+' . PosterCsrfField () . '
 <fieldset>
 <legend><strong>Category info</strong></legend>
 <table style="width: 100%; border: 0">
 <tr><td style="width: 30%">
 <label for="short">Short name</label>
 </td><td style="width: 70%">
-<input type="text" id="short" name="long" value="' . htmlentities ($Category['short'], ENT_COMPAT, 'UTF-8') . '" disabled="disabled" style="width: 100%" />
+<input type="text" id="short" name="short" value="' . PosterEscapeHtml ($Category['short']) . '" disabled="disabled" style="width: 100%" />
 </td></tr>
 <tr><td style="width: 30%">
 <label for="long">Long name</label>
 </td><td style="width: 70%">
-<input type="text" id="long" name="long" value="' . htmlentities ($Category['long'], ENT_COMPAT, 'UTF-8') . '" style="width: 100%" />
+<input type="text" id="long" name="long" value="' . PosterEscapeHtml ($Category['long']) . '" style="width: 100%" />
 </td></tr>
 <tr><td style="width: 30%">
 <input type="submit" value="Save category" />
@@ -631,28 +525,22 @@ Configuration
 </table>
 </fieldset>
 </div></form>' . "\n";
-          }
-        }
-
-        /* The user can't edit the category */
-        else {
-          echo '<p>You are not allowed to edit this category.</p>' . "\n";
-        }
       }
-
-      /* The category doesn't exist */
       else {
-        echo '<p>The category doesn\'t exist.</p>' . "\n";
+        echo '<p>You are not allowed to edit this category.</p>' . "\n";
       }
     }
-
-    /* Show footer */
-    ob_start ();
-    include ($BlogRoot . $TemplateDir . 'footer.php');
-    $Footer = ob_get_contents ();
-    ob_end_clean ();
-    echo TagsReplace ($Footer, NULL);
-    
-    ob_end_flush ();
+    else {
+      echo '<p>The category doesn\'t exist.</p>' . "\n";
+    }
   }
+
+  /* Show footer */
+  ob_start ();
+  include ($BlogRoot . $TemplateDir . 'footer.php');
+  $Footer = ob_get_contents ();
+  ob_end_clean ();
+  echo TagsReplace ($Footer, NULL);
+
+  ob_end_flush ();
 ?>

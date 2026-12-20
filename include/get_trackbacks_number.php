@@ -21,15 +21,25 @@
 
   function GetTrackbacksNumber ($PostId)
   {
-    global $Trackbacks;
+    global $Trackbacks, $BlogRoot, $DataDir;
 
-    $PostTrackbacksNumber = 0;
-
-    /* This check is probably superflous */
-    if (isset ($Trackbacks[$PostId])) {
-      $PostTrackbacksNumber = count ($Trackbacks[$PostId]) - 1;
+    if (!PosterValidateId ((string) $PostId)) {
+      return 0;
     }
 
-    return $PostTrackbacksNumber;
+    if (isset ($Trackbacks[$PostId]) && is_array ($Trackbacks[$PostId])) {
+      $Count = count ($Trackbacks[$PostId]);
+      if (isset ($Trackbacks[$PostId]['post_id'])) {
+        $Count--;
+      }
+      return max (0, $Count);
+    }
+
+    $Index = PosterLoadIndex ();
+    if (isset ($Index['posts'][$PostId]['trackbacks'])) {
+      return (int) $Index['posts'][$PostId]['trackbacks'];
+    }
+
+    return PosterCountDirItems ($BlogRoot . $DataDir . $PostId . '/trackbacks');
   }
 ?>

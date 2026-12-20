@@ -21,26 +21,24 @@
 
   function ShowComments ($PostId)
   {
-    global $BlogRoot, $TemplateDir, $Users, $Comments;
+    global $BlogRoot, $TemplateDir, $Users, $Comments, $AllowedTags;
 
-    /* Get the list of all the comments for this post */
-    $PostComments = $Comments[$PostId];
-    unset ($PostComments['post_id']);
+    if (isset ($Comments[$PostId]) && is_array ($Comments[$PostId])) {
+      $PostComments = $Comments[$PostId];
+      unset ($PostComments['post_id']);
+      $PostComments = array_values ($PostComments);
+    }
+    else {
+      $PostComments = ReadPostComments ($PostId);
+    }
 
-    /* Create post permalink */
     $PostPermalink = CreateBlogLink ('comment=' . $PostId);
+    $Total = count ($PostComments);
 
-    /* This code is repeated for each comment */
-    for ($i = 0; $i < count ($PostComments); $i++) {
-
+    for ($i = 0; $i < $Total; $i++) {
       $CommentAuthorLogin = '';
-      $CommentAuthorName = '';
-      $CommentAuthorLink = '';
-      $CommentBody = '';
-
       $CommentId = $PostComments[$i];
 
-      /* Date/time the comment was written */
       $CommentYear = substr ($CommentId, 0, 4);
       $CommentMonth = substr ($CommentId, 4, 2);
       $CommentDay = substr ($CommentId, 6, 2);
@@ -49,76 +47,58 @@
       $CommentSecond = substr ($CommentId, 12, 2);
       $CommentPermalink = $PostPermalink . '#_' . $CommentId;
 
-      /* Parse comment */
       $Comment = ParseComment ($PostId, $CommentId);
-
-      /* Get author and body of the comment */
-      $CommentAuthorName = $Comment['author'];
-      $CommentBody = $Comment['body'];
-
-      /* The author of the comment is an user */
-      if (isset ($Users[$CommentAuthorName])) {
-        $CommentAuthorLogin = $CommentAuthorName;
-        $User = $Users[$CommentAuthorName];
-        $CommentAuthorName = $User['name'];
-        $CommentAuthorLink = $User['link'];
-
-        /* Create the permalink for the author */
-        $CommentAuthorPermalink = CreateBlogLink ('author=' . $User['login']);
+      if ($Comment === NULL) {
+        continue;
       }
 
-      /* The author of the comment is not an user */
+      $RawAuthor = $Comment['author'];
+      $CommentBody = PosterSanitizeHtml ($Comment['body'], $AllowedTags ?? '');
+
+      if (isset ($Users[$RawAuthor])) {
+        $CommentAuthorLogin = $RawAuthor;
+        $User = $Users[$RawAuthor];
+        $CommentAuthorName = $User['name'];
+        $CommentAuthorLink = $User['link'];
+        $CommentAuthorPermalink = CreateBlogLink ('author=' . rawurlencode ($User['login']));
+      }
       else {
-
-        /* Create semi-random strings to use in place of special chars */
-        $Colon = '__COLON_' . RandomString (8) . '__';
-        $Backslash = '__BACKSLASH_' . RandomString (8) . '__';
-
-        /* Replace special chars */
-        $Line = str_replace ('\\:', $Colon, $CommentAuthorName);
-        $Line = str_replace ('\\\\', $Backslash, $Line);
-
-        /* Get the tokens */
-        list ($CommentAuthorName, $CommentAuthorLink) = explode (':', $Line);
-
-        /* Restore special chars */
-        $CommentAuthorName = str_replace ($Colon, ':', $CommentAuthorName);
-        $CommentAuthorName = str_replace ($Backslash, '\\', $CommentAuthorName);
-        $CommentAuthorLink = str_replace ($Colon, ':', $CommentAuthorLink);
-        $CommentAuthorLink = str_replace ($Backslash, '\\', $CommentAuthorLink);
-
-        /* Since the author is not an user, there is no permalink. Use the
-         * comment's permalink instead */
+        $Parts = preg_split ('/(?<!\\\\)(?:\\\\\\\\)*\K:/', $RawAuthor, 2);
+        $Unescape = array ('\\:' => ':', '\\\\' => '\\');
+        $CommentAuthorName = strtr ($Parts[0], $Unescape);
+        $CommentAuthorLink = isset ($Parts[1]) ? strtr ($Parts[1], $Unescape) : '';
         $CommentAuthorPermalink = $CommentPermalink;
       }
 
-      /* Create the array used for tags replacing */
-      $V = array ('p.id' => $PostId,
-                  'p.plink' => $PostPermalink,
-                  'c.id' => $CommentId,
-                  'c.year' => $CommentYear,
-                  'c.month' => $CommentMonth,
-                  'c.day' => $CommentDay,
-                  'c.hour' => $CommentHour,
-                  'c.min' => $CommentMinute,
-                  'c.sec' => $CommentSecond,
-                  'c.plink' => $CommentPermalink,
-                  'c.a_name' => $CommentAuthorName,
-                  'c.a_link' => $CommentAuthorLink,
-                  'c.a_plink' => $CommentAuthorPermalink,
-                  'c.body' => $CommentBody);
+      $SafeLink = PosterSanitizeUrl ($CommentAuthorLink, true);
+      if ($SafeLink === '') {
+        $SafeLink = $CommentPermalink;
+      }
 
-      /* Show comment */
+      $V = array (
+        'p.id'      => $PostId,
+        'p.plink'   => $PostPermalink,
+        'c.id'      => $CommentId,
+        'c.year'    => $CommentYear,
+        'c.month'   => $CommentMonth,
+        'c.day'     => $CommentDay,
+        'c.hour'    => $CommentHour,
+        'c.min'     => $CommentMinute,
+        'c.sec'     => $CommentSecond,
+        'c.plink'   => $CommentPermalink,
+        'c.a_name'  => PosterEscapeHtml ($CommentAuthorName),
+        'c.a_link'  => PosterEscapeHtml ($SafeLink),
+        'c.a_plink' => $CommentAuthorPermalink,
+        'c.body'    => $CommentBody,
+      );
+
       ob_start ();
       include ($BlogRoot . $TemplateDir . 'comment.php');
-      $Comment = ob_get_contents ();
+      $Rendered = ob_get_contents ();
       ob_end_clean ();
-      echo TagsReplace ($Comment, $V);
+      echo TagsReplace ($Rendered, $V);
 
-      /* if there are other comments, show a spacer */
-      if ($i < (count ($PostComments) - 1)) {
-
-        /* Show spacer */
+      if ($i < ($Total - 1)) {
         ob_start ();
         include ($BlogRoot . $TemplateDir . 'comment-comment_spacer.php');
         $Spacer = ob_get_contents ();

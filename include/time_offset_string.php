@@ -23,15 +23,11 @@
   {
     global $TimeOffset;
 
-    $Result = '';
-
-    if (!is_numeric ($TimeOffset)) {
-       return '+0 hours';
+    if (!isset ($TimeOffset) || !is_numeric ($TimeOffset)) {
+      return '+0 hours';
     }
 
-	$Result = intval ($TimeOffset);
-    $Result = ($Result > 0  ? '+' : '') . $Result . ' hours';
-
-    return $Result;
+    $Result = (int) $TimeOffset;
+    return ($Result > 0 ? '+' : '') . $Result . ' hours';
   }
 ?>

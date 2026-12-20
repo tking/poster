@@ -23,11 +23,11 @@
   {
     $String = '';
     $Pool = '1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    $MaxIndex = strlen ($Pool) - 1;
+    $Length = (int) $Length;
 
     for ($i = 0; $i < $Length; $i++) {
-      
-      /* Select random index in pool */
-      $Which = mt_rand (0, strlen ($Pool) - 1);
+      $Which = random_int (0, $MaxIndex);
       $String .= $Pool[$Which];
     }
 

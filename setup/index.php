@@ -24,6 +24,9 @@
   $BlogRoot = '../';
   require ($BlogRoot . 'include/poster.php');
 
+  PosterSendSecurityHeaders (true);
+  $AlreadyInstalled = is_file ($BlogRoot . 'config.php') && is_file ($BlogRoot . 'users');
+
   echo '<?xml version="1.0" encoding="utf-8"?' . ">\n";
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
@@ -43,72 +46,59 @@
         <hr class="hidden" />
         <div class="clear"></div>
 <?php
+  if ($AlreadyInstalled) {
+    echo '
+        <div id="content_container">
+            <div id="content">
+                <p><strong>Poster is already installed.</strong></p>
+                <p>For security reasons, setup is locked once <code>config.php</code> and <code>users</code> exist. Please delete the <code>setup/</code> directory.</p>
+            </div>
+        </div>' . "\n";
+  }
   /* The user is submitting the form */
-  if (!strcmp ($_SERVER['REQUEST_METHOD'], 'POST')) {
+  else if (!strcmp ($_SERVER['REQUEST_METHOD'], 'POST')) {
 
     /* Set umask to avoid strange permissions on files */
     umask (022);
 
     $BlogUrl = 'index.php';
     $DataDir = 'data/';
+    $TimeOffset = '+0';
     $Login = '';
     $Name = '';
     $Link = 'http://';
-    $Password = '';
+    $PasswordHash = '';
     $Check = TRUE;
     $Error = '';
 
     /* Create a default config file, if it doesn't exist */
     if (!is_file ($BlogRoot . 'config.php')) {
+      $BlogUrl = PosterPostString ('blog_url', 'index.php');
+      $DataDir = PosterPostString ('data_dir', 'data/');
+      $TimeOffset = PosterPostString ('time_offset', '+0');
 
-      if (isset ($_POST['blog_url'])) {
-        $BlogUrl = stripslashes ($_POST['blog_url']);
-      }
-      if (isset ($_POST['data_dir'])) {
-        $DataDir = stripslashes ($_POST['data_dir']);
-      }
-	  if (isset ($_POST['time_offset'])) {
-        $TimeOffset = stripslashes ($_POST['time_offset']);
-      }
-
-      /* Escape single quotes in user-provided data -- shouldn't be needed,
-       * but you know, you're never paranoid enough ;) */
-      $BlogUrl = str_replace ('\\', '\\\\', $BlogUrl);
-      $BlogUrl = str_replace ('\'', '\\\'', $BlogUrl);
-      $DataDir = str_replace ('\\', '\\\\', $DataDir);
-      $DataDir = str_replace ('\'', '\\\'', $DataDir);
-      $TimeOffset = str_replace ('\\', '\\\\', $TimeOffset);
-      $TimeOffset = str_replace ('\'', '\\\'', $TimeOffset);
-
-      $File = '<?php
-  $BlogTitle = \'My blog\';
-  $BlogDescription = \'A short description of my blog\';
-  $BlogUrl = \'' . $BlogUrl . '\';
-  $BlogLanguage = \'en\';
-  $PostsNumber = 5;
-  $PostsOrder = \'Reverse\';
-  $CommentsOrder = \'Chronological\';
-  $TrackbacksOrder = \'Chronological\';
-  $CommentsDefault = \'Enabled\';
-  $TrackbacksDefault = \'Enabled\';
-  $BlacklistFilter = \'Disabled\';
-  $CaptchaFilter = \'Disabled\';
-  $CaptchaSecretKey = \'' . RandomString (20) . '\';
-  $CaptchaBackgroundColor = \'#ffffff\';
-  $CaptchaTextColor = \'#bab5b5\';
-  $CaptchaSpiralColor = \'#abcdef\';
-  $CaptchaOutlineColor = \'#000000\';
-  $AllowedTags = \'<br>,<a>,<b>,<i>,<strong>,<em>,<img>,<span>\';
-  $DataDir = \'' . $DataDir . '\';
-  $TimeOffset = \'' . $TimeOffset . '\';
-  $Debug = 0;
-?' . ">\n";
-
-      $Check = LockedFileWrite ($BlogRoot . 'config.php', $File);
+      $Check = PosterWriteConfig (array (
+        'blog_title'         => 'My blog',
+        'blog_description'   => 'A short description of my blog',
+        'blog_url'           => $BlogUrl,
+        'blog_language'      => 'en',
+        'posts_number'       => 5,
+        'posts_order'        => 'Reverse',
+        'comments_order'     => 'Chronological',
+        'trackbacks_order'   => 'Chronological',
+        'comments_default'   => 'Enabled',
+        'trackbacks_default' => 'Enabled',
+        'blacklist_filter'   => 'Disabled',
+        'captcha_filter'     => 'Disabled',
+        'captcha_secret_key' => RandomString (32),
+        'allowed_tags'       => '<br>,<a>,<b>,<i>,<strong>,<em>,<img>,<span>',
+        'data_dir'           => $DataDir,
+        'time_offset'        => $TimeOffset,
+        'debug'              => 0,
+      ), $BlogRoot . 'config.php');
 
       if ($Check) {
-        $Check = chmod ($BlogRoot . 'config.php', 0644);
-
+        $Check = @chmod ($BlogRoot . 'config.php', 0640);
         if (!$Check) {
           $Error = 'Unable to set permissions on configuration file.';
         }
@@ -118,10 +108,7 @@
       }
     }
 
-    /* Load configuration (from the old configuration file or from the
-     * newly-created one, it doesn't matter) */
     if ($Check) {
-
       if (file_exists ($BlogRoot . 'config.php')) {
         require ($BlogRoot . 'config.php');
       }
@@ -131,11 +118,8 @@
     }
 
     if ($Check) {
-
-      /* Create DataDir if it doesn't exist */
       if (!is_dir ($BlogRoot . $DataDir)) {
-        $Check = mkdir ($BlogRoot . $DataDir, 0755);
-
+        $Check = @mkdir ($BlogRoot . $DataDir, 0755);
         if (!$Check) {
           $Error = 'Unable to create data directory.';
         }
@@ -143,16 +127,10 @@
     }
 
     if ($Check) {
-
-      /* Create a default categories file, if it doesn't exist */
       if (!is_file ($BlogRoot . 'categories')) {
-        $File = 'general:General:*' . "\n";
-
-        $Check = LockedFileWrite ($BlogRoot . 'categories', $File);
-
+        $Check = LockedFileWrite ($BlogRoot . 'categories', "general:General:*\n");
         if ($Check) {
-          $Check = chmod ($BlogRoot . 'categories', 0644);
-
+          $Check = @chmod ($BlogRoot . 'categories', 0640);
           if (!$Check) {
             $Error = 'Unable to set permissions on categories file.';
           }
@@ -164,15 +142,10 @@
     }
 
     if ($Check) {
-
-      /* Create an empty blacklist file if it doesn't exist */
       if (!is_file ($BlogRoot . 'blacklist')) {
-
         $Check = LockedFileWrite ($BlogRoot . 'blacklist', "\n");
-
         if ($Check) {
-          $Check = chmod ($BlogRoot . 'blacklist', 0644);
-
+          $Check = @chmod ($BlogRoot . 'blacklist', 0640);
           if (!$Check) {
             $Error = 'Unable to set permissions on blacklist file.';
           }
@@ -184,51 +157,36 @@
     }
 
     if ($Check) {
-
-      /* Create the users file, unless a users file already exists */
       if (!file_exists ($BlogRoot . 'users')) {
-      
-        if (isset ($_POST['login'])) {
-          $Login = stripslashes ($_POST['login']);
+        $Login = PosterStripControlChars (trim (PosterPostString ('login', '')));
+        $Name = PosterStripControlChars (PosterPostString ('name', ''));
+        $Link = PosterStripControlChars (PosterPostString ('link', 'http://'));
+        $RawPassword = PosterPostString ('password', '');
+        $ConfirmPassword = PosterPostString ('confirm_password', '');
+
+        if (!PosterValidateSlug ($Login)) {
+          $Check = FALSE;
+          $Error = 'Invalid login (use letters, digits, underscores, or hyphens).';
         }
-        if (isset ($_POST['name'])) {
-          $Name = stripslashes ($_POST['name']);
+        else if ($RawPassword === '' || !hash_equals ($RawPassword, $ConfirmPassword)) {
+          $Check = FALSE;
+          $Error = 'Empty password or password mismatch.';
         }
-        if (isset ($_POST['link'])) {
-          $Link = stripslashes ($_POST['link']);
-        }
-        if ((isset ($_POST['password'])) && (isset ($_POST['confirm_password']))) {
-          if (!strcmp ($_POST['password'], $_POST['confirm_password'])) {
-            $Password = md5 (stripslashes ($_POST['password']));
-          }
-        }
+        else {
+          $PasswordHash = PosterHashPassword ($RawPassword);
+          $Users = array (
+            $Login => array (
+              'login'    => $Login,
+              'password' => $PasswordHash,
+              'name'     => $Name,
+              'link'     => $Link,
+              'perms'    => '7117702',
+            ),
+          );
 
-        /* Check the password and the login are not empty */
-        if ((strcmp ($Login, '')) && (strcmp ($Password, ''))) {
-
-          /* Create an array containing all the fields */
-          $File = array ($Login,
-                         $Password,
-                         $Name,
-                         $Link,
-                         '7117702');
-
-          for ($i = 0; $i < count ($File); $i++) {
-
-            /* Escape any special character*/
-            $File[$i] = str_replace ('\\', '\\\\', $File[$i]);
-            $File[$i] = str_replace (':', '\\:', $File[$i]);
-          }
-
-          /* Create the content of the file */
-          $File = implode (':', $File) . "\n";
-
-          /* Write the file to disk and give appropriate permissions */
-          $Check = LockedFileWrite ($BlogRoot . 'users', $File);
-
+          $Check = WriteUsers ();
           if ($Check) {
-            $Check = chmod ($BlogRoot . 'users', 0644);
-
+            $Check = @chmod ($BlogRoot . 'users', 0640);
             if (!$Check) {
               $Error = 'Unable to set permissions on users file.';
             }
@@ -237,26 +195,22 @@
             $Error = 'Unable to create users file.';
           }
         }
-
-        else {
-          $Check = FALSE;
-          $Error = 'Empty login or password mismatch.';
-        }
       }
     }
 
     if ($Check) {
+      PosterInitSession (true);
+      if (session_status () === PHP_SESSION_ACTIVE) {
+        session_regenerate_id (true);
+      }
 
-      /* Create an authentication token for the user */
-      session_name ('Poster');
-      session_start ();
-
-      $_SESSION[$BlogUrl] = array ('login'    => $Login,
-                                   'password' => $Password,
-                                   'perms'    => '7117702');
-
+      $_SESSION[$BlogUrl] = array (
+        'login'          => $Login,
+        'pw_fingerprint' => hash ('sha256', $PasswordHash),
+        'perms'          => '7117702',
+      );
+      PosterCsrfToken ();
       session_write_close ();
-
     }
 
     echo '
@@ -281,7 +235,7 @@ data.</strong></p>' . "\n";
     else {
       echo '
                 <p>An error occurred during the setup procedure; the error
-message is: <strong>' . $Error . '</strong></p>
+message is: <strong>' . PosterEscapeHtml ($Error) . '</strong></p>
 
                 <p>Please correct the problem and run again the setup
 script.</p>' . "\n";
@@ -337,7 +291,7 @@ or main blog, but can also be any other kind of
 
                 <p>If the server you're installing Poster on isn't in the
 same timezone you are, adjust the Time offset accordingly. Current time on
-the server is <?php echo strftime ('%Y-%m-%d %H:%M:%S', time ()); ?>.</p>
+the server is <?php echo date ('Y-m-d H:i:s', time ()); ?>.</p>
 
                 <p>You may want to read the
 <a href="../documentation/index.html">documentation</a> before installing.</p>
@@ -368,6 +322,7 @@ the server is <?php echo strftime ('%Y-%m-%d %H:%M:%S', time ()); ?>.</p>
 <label for="time_offset">Time offset</label>
 </td><td style="width: 70%">
 <input type="text" id="time_offset" name="time_offset" value="+0" style="width: 100%" />
+</td></tr>
 </table>
 </fieldset>
 
@@ -403,7 +358,7 @@ the server is <?php echo strftime ('%Y-%m-%d %H:%M:%S', time ()); ?>.</p>
 <input type="submit" value="Install" />
 </td><td style="width: 70%">
 &nbsp;
-</td></td>
+</td></tr>
 </table>
 </fieldset>
 </div></form>
@@ -418,7 +373,7 @@ the server is <?php echo strftime ('%Y-%m-%d %H:%M:%S', time ()); ?>.</p>
         <div class="clear"></div>
 
         <div id="footer">
-Setup | <a href="http://kiyuko.org/software/poster">Poster</a> 1.0.12
+Setup | <a href="http://kiyuko.org/software/poster">Poster</a> 1.1.0
         </div>
 
     </body>

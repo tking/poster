@@ -1,1 +1,1 @@
-<h2>Trackbacks</h2>
+<h2 class="section-heading">Trackbacks</h2>

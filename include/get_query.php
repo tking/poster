@@ -21,28 +21,21 @@
 
   function GetQuery ($Context)
   {
-    $Query = NULL;
+    $Query = '';
 
     /* FIXME This one is a special case just because of backward
      *       compatibility; remove this with next major version */
     if (!strcmp ($Context, 'post')) {
-
-      /* Check for the obsolete one */
       if (isset ($_GET['id'])) {
-        $Query = stripslashes ($_GET['id']);
+        $Query = PosterGetString ('id', '');
       }
 
-      /* Overwrite the obsolete one with the raccomended one if both are
-       * present */
       if (isset ($_GET['post'])) {
-        $Query = stripslashes ($_GET['post']);
+        $Query = PosterGetString ('post', '');
       }
     }
-
-    /* Index requires no query; for the other ones, just take the argument
-     * from the GET variable having the same name of the context */
-    else if (strcmp ($Context, 'index')) {
-      $Query = stripslashes ($_GET[$Context]);
+    else if (strcmp ($Context, 'index') !== 0) {
+      $Query = PosterGetString ($Context, '');
     }
 
     return $Query;

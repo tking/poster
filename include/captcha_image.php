@@ -37,33 +37,33 @@
     ImageFilledRectangle ($Image, 0, 0, 280, 115, $BgColor);
 
     /* Draw a random spiral on the image */
-    $X = mt_rand (0, 200);
-    $Y = mt_rand (0, 115);
+    $X = random_int (0, 200);
+    $Y = random_int (0, 115);
     CaptchaCreateSpiral ($Image, $X, $Y, $SpiralColor);
 
     /* Draw another random spiral on the image */
-    $X = mt_rand (0, 280);
-    $Y = mt_rand (0, 115);
+    $X = random_int (0, 280);
+    $Y = random_int (0, 115);
     CaptchaCreateSpiral ($Image, $X, $Y, $SpiralColor);
 
     /* Choose a random size for the text */
-    $Size = mt_rand (24, 30);
+    $Size = random_int (24, 30);
 
     /* Choose a random angle */
-    $Angle = mt_rand (-25, 25);
+    $Angle = random_int (-25, 25);
 
     /* Get a random Y based on the angle */
-    $X = mt_rand (10, 100);
+    $X = random_int (10, 100);
     if ($Angle >= 0) {
-      $Y = mt_rand (50, 100);
+      $Y = random_int (50, 100);
     }
-    else { 
-      $Y = mt_rand (25, 50);
+    else {
+      $Y = random_int (25, 50);
     }
 
     /* Draw the text on the image */
-    putenv ('GDFONTPATH=' . realpath ('.'));
-    ImageTtfText ($Image, $Size, $Angle, $X, $Y, $TextColor, 'Font.ttf', $Word);
+    $FontPath = dirname (__DIR__) . '/template/Font.ttf';
+    ImageTtfText ($Image, $Size, $Angle, $X, $Y, $TextColor, $FontPath, $Word);
 
     /* Outline the image */
     ImageLine ($Image, 0, 0, 279, 0, $OutlineColor);

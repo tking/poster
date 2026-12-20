@@ -19,24 +19,22 @@
    *  Homepage: http://kiyuko.org/software/poster
    */
 
-  $PosterVersion = '1.0.12';
-  
-  /* Restart the session (if it exists) */
-  if ((isset ($_COOKIE['Poster'])) && ($_COOKIE['Poster'])) {
-    session_name ('Poster');
-    session_start ();
-  }
+  $PosterVersion = '1.1.0';
   
   /* Set root dir, then include config file and functions */
   $BlogRoot = './';
   $TemplateDir = 'template/';
   require ($BlogRoot . 'config.php');
   require ($BlogRoot . 'include/poster.php');
+
+  /* Restart the session (if it exists) with hardened cookie parameters */
+  PosterInitSession (false);
+  PosterSendSecurityHeaders (false);
  
   /* Disable error messages if debug is turned off in the config file;
    * otherwise, show all error and warning messages */
-  error_reporting (NULL);
-  if ($Debug == 1) {
+  error_reporting (0);
+  if (isset ($Debug) && $Debug == 1) {
     error_reporting (E_ALL);
   }
 
@@ -57,65 +55,42 @@
   }
 
   /* Someone is posting a comment or a trackback: save it */
-  if ((isset ($_POST['body'])) && (IsPost ($_GET['comment']))) {
-    SaveComment ($_GET['comment']);
+  if (isset ($_POST['body']) && isset ($_GET['comment'])) {
+    $CommentTarget = PosterGetString ('comment', '');
+    if (IsPost ($CommentTarget)) {
+      SaveComment ($CommentTarget);
+    }
   }
-  if ((isset ($_POST['url'])) && (IsPost ($_GET['trackback']))) {
-    SaveTrackback ($_GET['trackback']);
+  if (isset ($_POST['url']) && isset ($_GET['trackback'])) {
+    $TrackbackTarget = PosterGetString ('trackback', '');
+    if (IsPost ($TrackbackTarget)) {
+      SaveTrackback ($TrackbackTarget);
+    }
   }
 
-  /* Read posts, comments and trackbacks */
+  /* Read posts (comments/trackbacks are counted via index and loaded lazily) */
   $Posts = ReadPosts ();
   RemoveFuturePosts ();
-  $Comments = ReadComments ();
-  $Trackbacks = ReadTrackbacks ();
 
   /* Get the number of posts */
   $PostsCount = count ($Posts);
 
-  /* Get the number of comments */
-  $CommentsCount = 0;
-  if (count ($Comments > 0)) {
-    foreach ($Comments as $PostComments) {
-      $CommentsCount += count ($PostComments) - 1;
-    }
-  }
-
-  /* Get the number of trackbacks */
-  $TrackbacksCount = 0;
-  if (count ($Trackbacks > 0)) {
-    foreach ($Trackbacks as $PostTrackbacks) {
-      $TrackbacksCount += count ($PostTrackbacks) - 1;
-    }
-  }
-
   /* Set some values related to pages */
-  if ((isset ($_GET['page'])) && ($_GET['page'])) {
-    $PageNumber = stripslashes ($_GET['page']);
-  }
-  else {
+  $PageNumber = (int) PosterGetString ('page', '1');
+  if ($PageNumber < 1) {
     $PageNumber = 1;
   }
 
-  /* The number of available pages */
-  if ($PostsCount <= $PostsNumber) {
-    $PagesCount = 1;
-  }
-  else {
-    if (($PostsCount % $PostsNumber) == 0) {
-      $PagesCount = $PostsCount / $PostsNumber;
-    }
-    else {
-      $PagesCount = $PostsCount - ($PostsCount % $PostsNumber);
-      $PagesCount = ($PagesCount / $PostsNumber) + 1;
-    }
-  }
+  $PerPage = max (1, (int) ($PostsNumber ?? 5));
+  $PagesCount = max (1, (int) ceil ($PostsCount / $PerPage));
 
   /* Previous and next page */
-  if (($PageNumber > 1) && ($PageNumber < ($PagesCount + 1))) {
+  $PreviousPage = '';
+  $NextPage = '';
+  if (($PageNumber > 1) && ($PageNumber <= $PagesCount)) {
     $PreviousPage = CreateBlogLink ('page=' . ($PageNumber - 1));
   }
-  if (($PageNumber > 0) && ($PageNumber < $PagesCount)) {
+  if (($PageNumber >= 1) && ($PageNumber < $PagesCount)) {
     $NextPage = CreateBlogLink ('page=' . ($PageNumber + 1));
   }
 
@@ -126,6 +101,20 @@
   /* Get the post list */
   $Context = GetContext ();
   $Query = GetQuery ($Context);
+
+  /* Serve 304 Not Modified for anonymous cacheable GET requests */
+  $IsCaptchaView = ($Context === 'comment' && isset ($CaptchaFilter) && $CaptchaFilter === 'Enabled');
+  if (isset ($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'GET' &&
+      !isset ($UserLogin) && !$IsCaptchaView && !headers_sent ()) {
+    $ETag = PosterComputeETag ($Context, $Query, $PageNumber);
+    header ('ETag: ' . $ETag);
+    header ('Cache-Control: public, max-age=60');
+    if (isset ($_SERVER['HTTP_IF_NONE_MATCH']) && trim ($_SERVER['HTTP_IF_NONE_MATCH']) === $ETag) {
+      header ('HTTP/1.1 304 Not Modified');
+      exit;
+    }
+  }
+
   $PostsList = GetPostsList ($Context, $Query);
   
   /* Show header */

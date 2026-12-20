@@ -21,44 +21,16 @@
 
   function ReadTrackbacks ()
   {
-    global $BlogRoot, $DataDir, $Posts, $TrackbacksOrder;
+    global $Posts;
 
     $Trackbacks = array ();
 
+    if (!is_array ($Posts)) {
+      return $Trackbacks;
+    }
+
     foreach ($Posts as $PostId) {
-
-      /* Open the trackbacks directory  */
-      $Content = opendir ($BlogRoot . $DataDir . $PostId . '/trackbacks');
-
-      /* Create an empty list */
-      $PostTrackbacks = array ();
-
-      while ($Item = readdir ($Content)) {
-
-        /* Check the item is a trackbacks */
-        if (IsTrackBack ($PostId, $Item)) {
-
-          /* Add the trackback to the list */
-          $PostTrackbacks[] = $Item;
-        }
-      }
-
-      /* Close the trackbacks directory */
-      closedir ($Content);
-
-      /* Check there are trackbacks before sorting */
-      if (count ($PostTrackbacks) > 0) {
-
-        /* Sort trackbacks. Default order is Chronological */
-        if (!strcmp ($TrackbacksOrder, 'Reverse')) {
-          rsort ($PostTrackbacks);
-        }
-        else {
-          sort ($PostTrackbacks);
-        }
-      }
-
-      /* Add the post's id for reverse lookup */
+      $PostTrackbacks = ReadPostTrackbacks ($PostId);
       $PostTrackbacks['post_id'] = $PostId;
       $Trackbacks[$PostId] = $PostTrackbacks;
     }

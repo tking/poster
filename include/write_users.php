@@ -24,30 +24,24 @@
     global $BlogRoot, $Users;
 
     $File = '';
-    $Check = TRUE;
 
-    /* Create a line in the file for each user */
     foreach ($Users as $User) {
+      $Line = array (
+        PosterStripControlChars ($User['login']),
+        PosterStripControlChars ($User['password']),
+        PosterStripControlChars ($User['name']),
+        PosterStripControlChars ($User['link']),
+        PosterStripControlChars ($User['perms']),
+      );
 
-      $Line = array ($User['login'],
-                     $User['password'],
-                     $User['name'],
-                     $User['link'],
-                     $User['perms']);
-
-      /* Escape special characters in the fields */
       for ($i = 0; $i < count ($Line); $i++) {
         $Line[$i] = str_replace ('\\', '\\\\', $Line[$i]);
         $Line[$i] = str_replace (':', '\\:', $Line[$i]);
       }
 
-      /* Create the line joining all the fields together */
       $File .= implode (':', $Line) . "\n";
     }
 
-    /* Write the file */
-    $Check = LockedFileWrite ($BlogRoot . 'users', $File);
-
-    return $Check;
+    return LockedFileWrite ($BlogRoot . 'users', $File);
   }
 ?>

@@ -21,26 +21,23 @@
 
   function ShowTrackbacks ($PostId)
   {
-    global $BlogRoot, $TemplateDir, $Users, $Trackbacks;
+    global $BlogRoot, $TemplateDir, $Trackbacks;
 
-    /* Get the list of all the trackbacks for this post */
-    $PostTrackbacks = $Trackbacks[$PostId];
-    unset ($PostTrackbacks['post_id']);
+    if (isset ($Trackbacks[$PostId]) && is_array ($Trackbacks[$PostId])) {
+      $PostTrackbacks = $Trackbacks[$PostId];
+      unset ($PostTrackbacks['post_id']);
+      $PostTrackbacks = array_values ($PostTrackbacks);
+    }
+    else {
+      $PostTrackbacks = ReadPostTrackbacks ($PostId);
+    }
 
-    /* Create post permalink */
     $PostPermalink = CreateBlogLink ('trackback=' . $PostId);
+    $Total = count ($PostTrackbacks);
 
-    /* This loop is repeated for each trackback */
-    for ($i = 0; $i < count ($PostTrackbacks); $i++) {
-
-      $TrackbackUrl = '';
-      $TrackbackBlogName = '';
-      $TrackbackTitle = '';
-      $TrackbackExcerpt = '';
-
+    for ($i = 0; $i < $Total; $i++) {
       $TrackbackId = $PostTrackbacks[$i];
 
-      /* Date/time the trackback was recieved */
       $TrackbackYear = substr ($TrackbackId, 0, 4);
       $TrackbackMonth = substr ($TrackbackId, 4, 2);
       $TrackbackDay = substr ($TrackbackId, 6, 2);
@@ -49,41 +46,40 @@
       $TrackbackSecond = substr ($TrackbackId, 12, 2);
       $TrackbackPermalink = $PostPermalink . '#_' . $TrackbackId;
 
-      /* Parse trackback */
       $Trackback = ParseTrackback ($PostId, $TrackbackId);
+      if ($Trackback === NULL) {
+        continue;
+      }
 
-      $TrackbackUrl = $Trackback['url'];
-      $TrackbackBlogName = $Trackback['blog_name'];
-      $TrackbackTitle = $Trackback['title'];
-      $TrackbackExcerpt = $Trackback['excerpt'];
+      $SafeUrl = PosterSanitizeUrl ($Trackback['url'], false);
+      if ($SafeUrl === '') {
+        $SafeUrl = $TrackbackPermalink;
+      }
 
-      /* Create the array used for tags replacing */
-      $V = array ('p.id' => $PostId,
-                  'p.plink' => $PostPermalink,
-                  't.id' => $TrackbackId,
-                  't.year' => $TrackbackYear,
-                  't.month' => $TrackbackMonth,
-                  't.day' => $TrackbackDay,
-                  't.hour' => $TrackbackHour,
-                  't.min' => $TrackbackMinute,
-                  't.sec' => $TrackbackSecond,
-                  't.plink' => $TrackbackPermalink,
-                  't.url' => $TrackbackUrl,
-                  't.b_name' => $TrackbackBlogName,
-                  't.title' => $TrackbackTitle,
-                  't.excerpt' => $TrackbackExcerpt);
+      $V = array (
+        'p.id'      => $PostId,
+        'p.plink'   => $PostPermalink,
+        't.id'      => $TrackbackId,
+        't.year'    => $TrackbackYear,
+        't.month'   => $TrackbackMonth,
+        't.day'     => $TrackbackDay,
+        't.hour'    => $TrackbackHour,
+        't.min'     => $TrackbackMinute,
+        't.sec'     => $TrackbackSecond,
+        't.plink'   => $TrackbackPermalink,
+        't.url'     => PosterEscapeHtml ($SafeUrl),
+        't.b_name'  => PosterEscapeHtml ($Trackback['blog_name']),
+        't.title'   => PosterEscapeHtml ($Trackback['title']),
+        't.excerpt' => PosterEscapeHtml ($Trackback['excerpt']),
+      );
 
-      /* Show trackback */
       ob_start ();
       include ($BlogRoot . $TemplateDir . 'trackback.php');
-      $Trackback = ob_get_contents ();
+      $Rendered = ob_get_contents ();
       ob_end_clean ();
-      echo TagsReplace ($Trackback, $V);
+      echo TagsReplace ($Rendered, $V);
 
-      /* If there are other trackbacks, show a spacer */
-      if ($i < (count ($PostTrackbacks) - 1)) {
-
-        /* Show spacer */
+      if ($i < ($Total - 1)) {
         ob_start ();
         include ($BlogRoot . $TemplateDir . 'trackback-trackback_spacer.php');
         $Spacer = ob_get_contents ();

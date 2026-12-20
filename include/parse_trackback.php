@@ -23,60 +23,50 @@
   {
     global $BlogRoot, $DataDir;
 
+    if (!PosterValidateId ((string) $PostId) || !PosterValidateId ((string) $TrackbackId)) {
+      return NULL;
+    }
+
     $Trackback = NULL;
 
-    /* Open the trackback file for input */
-    $Handle = @fopen ($BlogRoot . $DataDir . $PostId . '/trackbacks/' .
-                      $TrackbackId, 'r');
+    $Handle = @fopen ($BlogRoot . $DataDir . $PostId . '/trackbacks/' . $TrackbackId, 'r');
 
-    /* Check the file was opened correctly */
-    if ($Handle != NULL) {
-
-      /* Acquire a shared lock on the file */
+    if ($Handle !== FALSE) {
       if (flock ($Handle, LOCK_SH)) {
+        $Trackback = array (
+          'url'       => '',
+          'title'     => '',
+          'blog_name' => '',
+          'excerpt'   => '',
+        );
 
-        /* Create an empty trackback */
-        $Trackback = array ('url'       => '',
-                            'title'     => '',
-                            'blog_name' => '',
-                            'excerpt'   => '');
-
-        /* Read one line from input file */
-        while ($Line = fgets ($Handle)) {
-          $Success = FALSE;
-
-          /* Remove trailing newline */
-          $Line = PurgeNewline ($Line);
-
-          /* The line contains the url of the related post */
-          if (preg_match ('/^URL: (.*)$/', $Line)) {
-            $Trackback['url'] = preg_replace ('/^URL: (.*)$/', '$1', $Line);
-            $Success = TRUE;
+        $InBody = FALSE;
+        while (($Line = fgets ($Handle)) !== FALSE) {
+          if (!$InBody) {
+            $Trimmed = rtrim ($Line, "\r\n");
+            if (strncmp ($Trimmed, 'URL: ', 5) === 0) {
+              $Trackback['url'] = substr ($Trimmed, 5);
+              continue;
+            }
+            if (strncmp ($Trimmed, 'TITLE: ', 7) === 0) {
+              $Trackback['title'] = substr ($Trimmed, 7);
+              continue;
+            }
+            if (strncmp ($Trimmed, 'BLOG_NAME: ', 11) === 0) {
+              $Trackback['blog_name'] = substr ($Trimmed, 11);
+              $InBody = TRUE;
+              continue;
+            }
+            $InBody = TRUE;
           }
 
-          /* The line contains the title of the related post */
-          if (preg_match ('/^TITLE: (.*)$/', $Line)) {
-            $Trackback['title'] = preg_replace ('/^TITLE: (.*)$/', '$1', $Line);
-            $Success = TRUE;
-          }
-
-          /* The line contains the blog name */
-          if (preg_match ('/^BLOG_NAME: (.*)$/', $Line)) {
-            $Trackback['blog_name'] = preg_replace ('/^BLOG_NAME: (.*)$/', '$1', $Line);
-            $Success = TRUE;
-          }
-
-          /* The line is part of the excerpt */
-          if (!$Success) {
-            $Trackback['excerpt'] .= $Line . "\n";
-          }
+          $Trackback['excerpt'] .= str_replace ("\r\n", "\n", $Line);
         }
 
-        /* Strip trailing newline from trackback excerpt */
         $Trackback['excerpt'] = PurgeNewline ($Trackback['excerpt']);
+        flock ($Handle, LOCK_UN);
       }
 
-      /* Close the file and release the lock */
       fclose ($Handle);
     }
 

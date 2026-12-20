@@ -27,255 +27,157 @@
     global $PreviousPage, $NextPage, $FirstPage, $LastPage;
     global $ModuleName, $PosterVersion, $CaptchaFilter;
 
-    /* Global tags */
-    $Code = str_replace ('<$BlogRoot$>', $BlogRoot, $Code);
-    $Code = str_replace ('<$BlogUrl$>', $BlogUrl, $Code);
-    $Code = str_replace ('<$BlogTitle$>', $BlogTitle, $Code);
-    $Code = str_replace ('<$BlogDescription$>', $BlogDescription, $Code);
-    $Code = str_replace ('<$BlogLanguage$>', $BlogLanguage, $Code);
-    $Code = str_replace ('<$UserName$>', $UserName, $Code);
-    $Code = str_replace ('<$UserLink$>', $UserLink, $Code);
-    $Code = str_replace ('<$PostsCount$>', $PostsCount, $Code);
-    $Code = str_replace ('<$CommentsCount$>', $CommentsCount, $Code);
-    $Code = str_replace ('<$TrackbacksCount$>', $TrackbacksCount, $Code);
-    $Code = str_replace ('<$PagesCount$>', $PagesCount, $Code);
-    $Code = str_replace ('<$ModuleName$>', $ModuleName, $Code);
-    $Code = str_replace ('<$PosterVersion$>', $PosterVersion, $Code);
+    $Code = (string) $Code;
+    $IsRss = ($TemplateDir === 'feed/rss/');
 
-    /* Check these tags are present in the template file before attempting
-     * replace to avoid infinte loops */
-    if (strstr ($Code, '<$BlogArchive$>')) {
-      $BlogArchive = BlogArchive ();
-      $Code = str_replace ('<$BlogArchive$>', $BlogArchive, $Code);
-    }
-    if (strstr ($Code, '<$BlogCategories$>')) {
-      $BlogCategories = BlogCategories ();
-      $Code = str_replace ('<$BlogCategories$>', $BlogCategories, $Code);
-    }
-    if (strstr ($Code, '<$BlogAuthors$>')) {
-      $BlogAuthors = BlogAuthors ();
-      $Code = str_replace ('<$BlogAuthors$>', $BlogAuthors, $Code);
+    if (!is_array ($V)) {
+      $V = array ();
     }
 
-    /* Post tags */
-    if (isset ($V['p.title'])) {
-      $Code = str_replace ('<$PostTitle$>', $V['p.title'], $Code);
-    }
-    if (isset ($V['p.body'])) {
-      $Code = str_replace ('<$PostBody$>', $V['p.body'], $Code);
-    }
-    if (isset ($V['p.cat'])) {
-      $Code = str_replace ('<$PostCategory$>', $V['p.cat'], $Code);
-    }
-    if (isset ($V['p.cat_plink'])) {
-      $Code = str_replace ('<$PostCategoryPermalink$>',$V['p.cat_plink'],$Code);
-    }
-    if (isset ($V['p.plink'])) {
-      $Code = str_replace ('<$PostPermalink$>', $V['p.plink'], $Code);
-    }
-    if (isset ($V['p.c'])) {
-      $Code = str_replace ('<$PostComments$>', $V['p.c'], $Code);
-    }
-    if (isset ($V['p.t'])) {
-      $Code = str_replace ('<$PostTrackbacks$>', $V['p.t'], $Code);
-    }
-    if (isset ($V['p.a_name'])) {
-      $Code = str_replace ('<$PostAuthorName$>', $V['p.a_name'], $Code);
-    }
-    if (isset ($V['p.a_link'])) {
-      $Code = str_replace ('<$PostAuthorLink$>', $V['p.a_link'], $Code);
-    }
-    if (isset ($V['p.a_plink'])) {
-      $Code = str_replace ('<$PostAuthorPermalink$>', $V['p.a_plink'], $Code);
-    }
-    if (isset ($V['p.year'])) {
-      $Code = str_replace ('<$PostYear$>', $V['p.year'], $Code);
-    }
-    if (isset ($V['p.month'])) {
-      $Code = str_replace ('<$PostMonth$>', $V['p.month'], $Code);
-    }
-    if (isset ($V['p.day'])) {
-      $Code = str_replace ('<$PostDay$>', $V['p.day'], $Code);
-    }
-    if (isset ($V['p.hour'])) {
-      $Code = str_replace ('<$PostHour$>', $V['p.hour'], $Code);
-    }
-    if (isset ($V['p.min'])) {
-      $Code = str_replace ('<$PostMinute$>', $V['p.min'], $Code);
-    }
-    if (isset ($V['p.sec'])) {
-      $Code = str_replace ('<$PostSecond$>', $V['p.sec'], $Code);
-    }
-    if (isset ($V['p.c_num'])) {
-      $Code = str_replace ('<$PostCommentsNumber$>', $V['p.c_num'], $Code);
-    }
-    if (isset ($V['p.t_num'])) {
-      $Code = str_replace ('<$PostTrackbacksNumber$>', $V['p.t_num'], $Code);
-    }
-    if (isset ($V['p.id'])) {
-      $Code = str_replace ('<$PostId$>', $V['p.id'], $Code);
+    if (strpos ($Code, '<$CommentsCount$>') !== false && !isset ($CommentsCount)) {
+      $Index = PosterLoadIndex ();
+      $TotalComments = 0;
+      foreach ($Index['posts'] as $Meta) {
+        $TotalComments += (int) $Meta['comments'];
+      }
+      $CommentsCount = $TotalComments;
     }
 
-    /* Comment tags */
-    if (isset ($V['c.body'])) {
-      $Code = str_replace ('<$CommentBody$>', $V['c.body'], $Code);
-    }
-    if (isset ($V['c.plink'])) {
-      $Code = str_replace ('<$CommentPermalink$>', $V['c.plink'], $Code);
-    }
-    if (isset ($V['c.a_name'])) {
-      $Code = str_replace ('<$CommentAuthorName$>', $V['c.a_name'], $Code);
-    }
-    if (isset ($V['c.a_link'])) {
-      $Code = str_replace ('<$CommentAuthorLink$>', $V['c.a_link'], $Code);
-    }
-    if (isset ($V['c.a_plink'])) {
-      $Code = str_replace ('<$CommentAuthorPermalink$>', $V['c.a_plink'],$Code);
-    }
-    if (isset ($V['c.id'])) {
-      $Code = str_replace ('<$CommentId$>', $V['c.id'], $Code);
-    }
-    if (isset ($V['c.year'])) {
-      $Code = str_replace ('<$CommentYear$>', $V['c.year'], $Code);
-    }
-    if (isset ($V['c.month'])) {
-      $Code = str_replace ('<$CommentMonth$>', $V['c.month'], $Code);
-    }
-    if (isset ($V['c.day'])) {
-      $Code = str_replace ('<$CommentDay$>', $V['c.day'], $Code);
-    }
-    if (isset ($V['c.hour'])) {
-      $Code = str_replace ('<$CommentHour$>', $V['c.hour'], $Code);
-    }
-    if (isset ($V['c.min'])) {
-      $Code = str_replace ('<$CommentMinute$>', $V['c.min'], $Code);
-    }
-    if (isset ($V['c.sec'])) {
-      $Code = str_replace ('<$CommentSecond$>', $V['c.sec'], $Code);
+    if (strpos ($Code, '<$TrackbacksCount$>') !== false && !isset ($TrackbacksCount)) {
+      $Index = PosterLoadIndex ();
+      $TotalTrackbacks = 0;
+      foreach ($Index['posts'] as $Meta) {
+        $TotalTrackbacks += (int) $Meta['trackbacks'];
+      }
+      $TrackbacksCount = $TotalTrackbacks;
     }
 
-    /* Trackback tags */
-    if (isset ($V['t.title'])) {
-      $Code = str_replace ('<$TrackbackTitle$>', $V['t.title'], $Code);
+    if (strpos ($Code, '<$BlogArchive$>') !== false) {
+      $BlogArchiveVal = BlogArchive ();
     }
-    if (isset ($V['t.excerpt'])) {
-      $Code = str_replace ('<$TrackbackExcerpt$>', $V['t.excerpt'], $Code);
+    if (strpos ($Code, '<$BlogCategories$>') !== false) {
+      $BlogCategoriesVal = BlogCategories ();
     }
-    if (isset ($V['t.plink'])) {
-      $Code = str_replace ('<$TrackbackPermalink$>', $V['t.plink'], $Code);
-    }
-    if (isset ($V['t.b_name'])) {
-      $Code = str_replace ('<$TrackbackBlogName$>', $V['t.b_name'], $Code);
-    }
-    if (isset ($V['t.url'])) {
-      $Code = str_replace ('<$TrackbackUrl$>', $V['t.url'], $Code);
-    }
-    if (isset ($V['t.id'])) {
-      $Code = str_replace ('<$TrackbackId$>', $V['t.id'], $Code);
-    }
-    if (isset ($V['t.year'])) {
-      $Code = str_replace ('<$TrackbackYear$>', $V['t.year'], $Code);
-    }
-    if (isset ($V['t.month'])) {
-      $Code = str_replace ('<$TrackbackMonth$>', $V['t.month'], $Code);
-    }
-    if (isset ($V['t.day'])) {
-      $Code = str_replace ('<$TrackbackDay$>', $V['t.day'], $Code);
-    }
-    if (isset ($V['t.hour'])) {
-      $Code = str_replace ('<$TrackbackHour$>', $V['t.hour'], $Code);
-    }
-    if (isset ($V['t.min'])) {
-      $Code = str_replace ('<$TrackbackMinute$>', $V['t.min'], $Code);
-    }
-    if (isset ($V['t.sec'])) {
-      $Code = str_replace ('<$TrackbackSecond$>', $V['t.sec'], $Code);
+    if (strpos ($Code, '<$BlogAuthors$>') !== false) {
+      $BlogAuthorsVal = BlogAuthors ();
     }
 
-    /* Pager tags */
-    $Code = str_replace ('<$PreviousPage$>', $PreviousPage, $Code);
-    $Code = str_replace ('<$NextPage$>', $NextPage, $Code);
-    $Code = str_replace ('<$FirstPage$>', $FirstPage, $Code);
-    $Code = str_replace ('<$LastPage$>', $LastPage, $Code);
+    if (strpos ($Code, '<$CaptchaForm$>') !== false) {
+      if (isset ($CaptchaFilter) && strcmp ($CaptchaFilter, 'Enabled') === 0) {
+        ob_start ();
+        include ($BlogRoot . $TemplateDir . 'captcha_form.php');
+        $Form = ob_get_contents ();
+        ob_end_clean ();
+        $CaptchaFormVal = TagsReplace ($Form, $V);
+      }
+      else {
+        $CaptchaFormVal = '';
+      }
+    }
 
-    /* Form tags */
+    $Replacements = array (
+      '<$BlogRoot$>'        => (string) ($BlogRoot ?? './'),
+      '<$BlogUrl$>'         => PosterEscapeHtml ($BlogUrl ?? ''),
+      '<$BlogTitle$>'       => $IsRss ? PosterEscapeCdata ($BlogTitle ?? '') : PosterEscapeHtml ($BlogTitle ?? ''),
+      '<$BlogDescription$>' => $IsRss ? PosterEscapeCdata ($BlogDescription ?? '') : PosterEscapeHtml ($BlogDescription ?? ''),
+      '<$BlogLanguage$>'    => PosterEscapeHtml ($BlogLanguage ?? ''),
+      '<$UserName$>'        => PosterEscapeHtml ($UserName ?? ''),
+      '<$UserLink$>'        => PosterEscapeHtml ($UserLink ?? ''),
+      '<$PostsCount$>'      => (string) ($PostsCount ?? 0),
+      '<$CommentsCount$>'   => (string) ($CommentsCount ?? 0),
+      '<$TrackbacksCount$>' => (string) ($TrackbacksCount ?? 0),
+      '<$PagesCount$>'      => (string) ($PagesCount ?? 1),
+      '<$ModuleName$>'      => PosterEscapeHtml ($ModuleName ?? ''),
+      '<$PosterVersion$>'   => PosterEscapeHtml ($PosterVersion ?? ''),
+      '<$PreviousPage$>'    => (string) ($PreviousPage ?? ''),
+      '<$NextPage$>'        => (string) ($NextPage ?? ''),
+      '<$FirstPage$>'       => (string) ($FirstPage ?? ''),
+      '<$LastPage$>'        => (string) ($LastPage ?? ''),
+    );
+
+    if (isset ($BlogArchiveVal)) {
+      $Replacements['<$BlogArchive$>'] = $BlogArchiveVal;
+    }
+    if (isset ($BlogCategoriesVal)) {
+      $Replacements['<$BlogCategories$>'] = $BlogCategoriesVal;
+    }
+    if (isset ($BlogAuthorsVal)) {
+      $Replacements['<$BlogAuthors$>'] = $BlogAuthorsVal;
+    }
+    if (isset ($CaptchaFormVal)) {
+      $Replacements['<$CaptchaForm$>'] = $CaptchaFormVal;
+    }
+
+    $TagMap = array (
+      'p.title'          => '<$PostTitle$>',
+      'p.body'           => '<$PostBody$>',
+      'p.cat'            => '<$PostCategory$>',
+      'p.cat_plink'      => '<$PostCategoryPermalink$>',
+      'p.plink'          => '<$PostPermalink$>',
+      'p.c'              => '<$PostComments$>',
+      'p.t'              => '<$PostTrackbacks$>',
+      'p.a_name'         => '<$PostAuthorName$>',
+      'p.a_link'         => '<$PostAuthorLink$>',
+      'p.a_plink'        => '<$PostAuthorPermalink$>',
+      'p.year'           => '<$PostYear$>',
+      'p.month'          => '<$PostMonth$>',
+      'p.day'            => '<$PostDay$>',
+      'p.hour'           => '<$PostHour$>',
+      'p.min'            => '<$PostMinute$>',
+      'p.sec'            => '<$PostSecond$>',
+      'p.c_num'          => '<$PostCommentsNumber$>',
+      'p.t_num'          => '<$PostTrackbacksNumber$>',
+      'p.id'             => '<$PostId$>',
+      'c.body'           => '<$CommentBody$>',
+      'c.plink'          => '<$CommentPermalink$>',
+      'c.a_name'         => '<$CommentAuthorName$>',
+      'c.a_link'         => '<$CommentAuthorLink$>',
+      'c.a_plink'        => '<$CommentAuthorPermalink$>',
+      'c.id'             => '<$CommentId$>',
+      'c.year'           => '<$CommentYear$>',
+      'c.month'          => '<$CommentMonth$>',
+      'c.day'            => '<$CommentDay$>',
+      'c.hour'           => '<$CommentHour$>',
+      'c.min'            => '<$CommentMinute$>',
+      'c.sec'            => '<$CommentSecond$>',
+      't.title'          => '<$TrackbackTitle$>',
+      't.excerpt'        => '<$TrackbackExcerpt$>',
+      't.plink'          => '<$TrackbackPermalink$>',
+      't.b_name'         => '<$TrackbackBlogName$>',
+      't.url'            => '<$TrackbackUrl$>',
+      't.id'             => '<$TrackbackId$>',
+      't.year'           => '<$TrackbackYear$>',
+      't.month'          => '<$TrackbackMonth$>',
+      't.day'            => '<$TrackbackDay$>',
+      't.hour'           => '<$TrackbackHour$>',
+      't.min'            => '<$TrackbackMinute$>',
+      't.sec'            => '<$TrackbackSecond$>',
+      'a.year'           => '<$ArchiveYear$>',
+      'a.month'          => '<$ArchiveMonth$>',
+      'a.plink'          => '<$ArchivePermalink$>',
+      'a.p_num'          => '<$ArchivePostsNumber$>',
+      'c.name'           => '<$CategoryName$>',
+      'c.plink'          => '<$CategoryPermalink$>',
+      'c.p_num'          => '<$CategoryPostsNumber$>',
+      'a.name'           => '<$AuthorName$>',
+      'a.link'           => '<$AuthorLink$>',
+      'a.plink'          => '<$AuthorPermalink$>',
+      'a.p_num'          => '<$AuthorPostsNumber$>',
+      'f.captcha_image'  => '<$CaptchaImage$>',
+      'f.captcha_secret' => '<$CaptchaSecret$>',
+    );
+
+    foreach ($TagMap as $Key => $Tag) {
+      if (isset ($V[$Key])) {
+        $Replacements[$Tag] = (string) $V[$Key];
+      }
+    }
+
     if (isset ($V['f.action'])) {
-      $Code = str_replace ('<$CommentFormAction$>', $V['f.action'], $Code);
-      $Code = str_replace ('<$TrackbackFormAction$>', $V['f.action'], $Code);
-    }
-    if (isset ($V['p.plink'])) {
-      $Code = str_replace ('<$PostPermalink$>', $V['p.plink'], $Code);
+      $Replacements['<$CommentFormAction$>'] = (string) $V['f.action'];
+      $Replacements['<$TrackbackFormAction$>'] = (string) $V['f.action'];
     }
 
-    /* Archive tags */
-    if (isset ($V['a.year'])) {
-      $Code = str_replace ('<$ArchiveYear$>', $V['a.year'], $Code);
-    }
-    if (isset ($V['a.month'])) {
-      $Code = str_replace ('<$ArchiveMonth$>', $V['a.month'], $Code);
-    }
-    if (isset ($V['a.plink'])) {
-      $Code = str_replace ('<$ArchivePermalink$>', $V['a.plink'], $Code);
-    }
-    if (isset ($V['a.p_num'])) {
-      $Code = str_replace ('<$ArchivePostsNumber$>', $V['a.p_num'], $Code);
-    }
-
-    /* Categories tags */
-    if (isset ($V['c.name'])) {
-      $Code = str_replace ('<$CategoryName$>', $V['c.name'], $Code);
-    }
-    if (isset ($V['c.plink'])) {
-      $Code = str_replace ('<$CategoryPermalink$>', $V['c.plink'], $Code);
-    }
-    if (isset ($V['c.p_num'])) {
-      $Code = str_replace ('<$CategoryPostsNumber$>', $V['c.p_num'], $Code);
-    }
-
-    /* Authors tags */
-    if (isset ($V['a.name'])) {
-      $Code = str_replace ('<$AuthorName$>', $V['a.name'], $Code);
-    }
-    if (isset ($V['a.link'])) {
-      $Code = str_replace ('<$AuthorLink$>', $V['a.link'], $Code);
-    }
-    if (isset ($V['a.plink'])) {
-      $Code = str_replace ('<$AuthorPermalink$>', $V['a.plink'], $Code);
-    }
-    if (isset ($V['a.p_num'])) {
-      $Code = str_replace ('<$AuthorPostsNumber$>', $V['a.p_num'], $Code);
-    }
-
-    /* Captcha filter tags */
-    if (isset ($V['f.captcha_image'])) {
-      $Code = str_replace ('<$CaptchaImage$>', $V['f.captcha_image'], $Code);
-    }
-    if (isset ($V['f.captcha_secret'])) {
-      $Code = str_replace ('<$CaptchaSecret$>', $V['f.captcha_secret'], $Code);
-    }
-
-    /* Check the tag is used to prevent infinte loops */
-    if (strstr ($Code, '<$CaptchaForm$>')) {
-
-        /* Check the captcha filter is enabled */
-        if (strcmp ($CaptchaFilter, 'Enabled') == 0) {
-
-            /* Include the captcha form template */
-            ob_start ();
-            include ($BlogRoot . $TemplateDir . 'captcha_form.php');
-            $Form = ob_get_contents ();
-            ob_end_clean ();
-            $Form = TagsReplace ($Form, $V);
-
-            $Code = str_replace ('<$CaptchaForm$>', $Form, $Code);
-        }
-
-        /* If the captcha filter is not enabled, remove the tag */
-        else {
-            $Code = str_replace ('<$CaptchaForm$>', '', $Code);
-        }
-    }
-
-    return $Code;
+    return strtr ($Code, $Replacements);
   }
 ?>

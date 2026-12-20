@@ -35,12 +35,12 @@
     if (!strcmp ($CaptchaFilter, 'Enabled')) {
 
       /* Create a random string to be used for the captcha and encrypt it */
-      $Secret = RandomString (mt_rand (6, 8));
+      $Secret = RandomString (random_int (6, 8));
       $Secret = CaptchaEncrypt ($Secret);
 
       $CaptchaImage = $BlogRoot . $TemplateDir . 'captcha_image.php?secret=' .
-                      urlencode ($Secret);
-      $CaptchaSecret = $Secret;
+                      rawurlencode ($Secret);
+      $CaptchaSecret = PosterEscapeHtml ($Secret);
     }
 
     $V = array ('p.plink' => $PostPermalink,

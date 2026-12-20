@@ -48,7 +48,14 @@
       $EndY = ($Rad * sin ($Theta)) + $OriginY;
 
       /* Draw segment on the image */
-      ImageLine ($Image, $BeginX, $BeginY, $EndX, $EndY, $Color);
+      ImageLine (
+        $Image,
+        (int) round ($BeginX),
+        (int) round ($BeginY),
+        (int) round ($EndX),
+        (int) round ($EndY),
+        $Color
+      );
       $Theta -= $ThetaChange;
     }
   }

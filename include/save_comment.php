@@ -21,32 +21,19 @@
 
   function SaveComment ($PostId)
   {
-    global $BlogRoot, $BlogUrl, $DataDir, $AllowedTags, $UserLogin;
-    global $CaptchaFilter, $CaptchaSecretKey, $BlacklistFilter;
+    global $BlogRoot, $DataDir, $AllowedTags, $UserLogin;
+    global $CaptchaFilter, $BlacklistFilter;
 
-    $Body = '';
-    $AuthorName = '';
-    $AuthorLink = '';
-    $Security = '';
-    $Secret = '';
+    if (!PosterValidateId ((string) $PostId) || !IsPost ($PostId)) {
+      return FALSE;
+    }
+
+    $Body = PosterPostString ('body', '');
+    $AuthorName = PosterStripControlChars (PosterPostString ('name', ''));
+    $AuthorLink = PosterStripControlChars (PosterPostString ('link', ''));
+    $Security = PosterPostString ('security', '');
+    $Secret = PosterPostString ('secret', '');
     $Check = TRUE;
-
-    /* Get comment information */
-    if (isset ($_POST['body'])) {
-      $Body = stripslashes ($_POST['body']);
-    }
-    if (isset ($_POST['name'])) {
-      $AuthorName = stripslashes ($_POST['name']);
-    }
-    if (isset ($_POST['link'])) {
-      $AuthorLink = stripslashes ($_POST['link']);
-    }
-    if (isset ($_POST['security'])) {
-      $Security = stripslashes ($_POST['security']);
-    }
-    if (isset ($_POST['secret'])) {
-      $Secret = stripslashes ($_POST['secret']);
-    }
 
     /* Do nothing if comments are disabled for this post */
     if (!CommentsEnabled ($PostId)) {
@@ -54,121 +41,100 @@
     }
 
     /* If there is no comment body, or it is empty, just exit */
-    if ($Check) {
-      if (!$Body) {
-        $Check = FALSE;
-      }
+    if ($Check && trim ($Body) === '') {
+      $Check = FALSE;
     }
 
-    /* We use UNIX end-of-line (\n) everywhere, but textareas use DOS
-     * end-of-line (\r\n), so we have to fix this before saving to file.
-     * Also, if the `preserve_linebreaks' checkbox is active, we need to
-     * preserve line breaks, so we add a <br /> before each one. This is the
-     * default behavior starting from Poster 1.0.6 */
     if ($Check) {
       if (isset ($_POST['preserve_linebreaks'])) {
         $Body = str_replace ("\r\n", "<br />\n", $Body);
+        $Body = str_replace ("\r", "<br />\n", $Body);
       }
       else {
         $Body = str_replace ("\r\n", "\n", $Body);
+        $Body = str_replace ("\r", "\n", $Body);
       }
 
-      /* Purge trailing newline from body if necessary */
       $Body = PurgeNewline ($Body);
     }
 
     /* Check if the captcha filter is enabled */
-    if ($Check) {
-      if (!strcmp ($CaptchaFilter, 'Enabled')) {
-
-        /* Check the security word and the secret are present and not emprty */
-        if ((!$Security) || (!$Secret)) {
+    if ($Check && isset ($CaptchaFilter) && !strcmp ($CaptchaFilter, 'Enabled')) {
+      if ($Security === '' || $Secret === '') {
+        $Check = FALSE;
+      }
+      else {
+        $Word = CaptchaDecrypt ($Secret);
+        if ($Word === '' || !hash_equals ($Word, $Security)) {
           $Check = FALSE;
-        }
-
-        /* Decode the secret and check it matches the security word */
-        if ($Check) {
-          $Word = CaptchaDecrypt ($Secret);
-          if (strcmp ($Security, $Word)) {
-            $Check = FALSE;
-          }
         }
       }
     }
 
     /* Check if the blacklist filter is enabled */
-    if ($Check) {
-      if (!strcmp ($BlacklistFilter, 'Enabled')) {
-
-        /* Load the blacklist from file */
-        $Blacklist = ReadBlacklist ();
-        $Blocked = FALSE;
-
-        for ($i = 0; $i < count ($Blacklist); $i++) {
-
-          /* If the body matches a blacklisted expression, block it */
-          if (preg_match ('/' . $Blacklist[$i] . '/i', $Body)) {
-            $Blocked = TRUE;
-            break;
-          }
+    if ($Check && isset ($BlacklistFilter) && !strcmp ($BlacklistFilter, 'Enabled')) {
+      $Blacklist = ReadBlacklist ();
+      foreach ($Blacklist as $Pattern) {
+        $Pattern = trim ((string) $Pattern);
+        if ($Pattern === '') {
+          continue;
         }
-
-        /* Stop processing if the comment was blocked */
-        if ($Blocked) {
+        $Delimited = '/' . str_replace ('/', '\\/', $Pattern) . '/i';
+        if (@preg_match ($Delimited, $Body) === 1) {
           $Check = FALSE;
+          break;
         }
       }
     }
 
     /* Everything is fine, go ahead and save the comment */
     if ($Check) {
+      $Now = PosterCurrentTimestamp ();
+      $CommentId = date ('YmdHis', $Now);
+      $CommentsDir = $BlogRoot . $DataDir . $PostId . '/comments/';
 
-      /* Create the comment's id using date and time */
-      $Now = strtotime (TimeOffsetString (), time ());
-      $CommentId = strftime ('%Y%m%d%H%M%S', $Now);
+      while (file_exists ($CommentsDir . $CommentId)) {
+        $Now++;
+        $CommentId = date ('YmdHis', $Now);
+      }
 
-      /* If the user is logged in, we just use his login */
-      if ($UserLogin) {
-        $AuthorName = $UserLogin;
+      /* If the user is logged in, we just use their login */
+      if (!empty ($UserLogin)) {
+        $AuthorField = PosterStripControlChars ($UserLogin);
       }
       else {
-
-        /* If no name is given, use the anonymous user */
-        if (!$AuthorName) {
-          $AuthorName = 'anonymous';
+        if ($AuthorName === '') {
+          $AuthorField = 'anonymous';
         }
         else {
-
-          /* If no link is given, use the comment's permalink instead */
-          if ((!strcmp ($AuthorLink, '')) || (!strcmp ($AuthorLink, 'http://'))) {
-            $AuthorLink = CreateBlogLink ('comment=' . $PostId .
-                                          '#_' . $CommentId);
+          if ($AuthorLink === '' || $AuthorLink === 'http://') {
+            $AuthorLink = CreateBlogLink ('comment=' . $PostId . '#_' . $CommentId);
+          }
+          else {
+            $AuthorLink = PosterSanitizeUrl ($AuthorLink, false);
+            if ($AuthorLink === '') {
+              $AuthorLink = CreateBlogLink ('comment=' . $PostId . '#_' . $CommentId);
+            }
           }
 
-          /* Escape special chars */
-          $AuthorName = str_replace ('\\', '\\\\', $AuthorName);
-          $AuthorName = str_replace (':', '\\:', $AuthorName);
-          $AuthorLink = str_replace ('\\', '\\\\', $AuthorLink);
-          $AuthorLink = str_replace (':', '\\:', $AuthorLink);
-
-          /* Append the link to the author's name */
-          $AuthorName .= ':' . $AuthorLink;
+          $EscapedName = str_replace (array ('\\', ':'), array ('\\\\', '\\:'), $AuthorName);
+          $EscapedLink = str_replace (array ('\\', ':'), array ('\\\\', '\\:'), $AuthorLink);
+          $AuthorField = $EscapedName . ':' . $EscapedLink;
         }
       }
 
-      /* This trick is to avoid fake meta-data */
-      $Body = str_replace ("\n" . 'AUTHOR: ', "\n" . ' AUTHOR: ', $Body);
+      /* Prevent fake metadata lines in body (including first line) */
+      $Body = preg_replace ('/^(AUTHOR: )/m', ' $1', $Body);
 
-      /* Remove non-allowed HTML tags */
-      $Body = strip_tags ($Body, $AllowedTags);
+      /* Sanitize allowed HTML tags and strip dangerous attributes/URLs */
+      $Body = PosterSanitizeHtml ($Body, $AllowedTags ?? '');
 
-      /* Put together the final content of the file */
-      $File = 'AUTHOR: ' . $AuthorName . '
-' . $Body . "\n";
+      $File = 'AUTHOR: ' . $AuthorField . "\n" . $Body . "\n";
 
-      /* Write the comment to file */
-      $Check = LockedFileWrite ($BlogRoot . $DataDir . $PostId . '/comments/' .
-                                $CommentId, $File);
+      $Check = LockedFileWrite ($CommentsDir . $CommentId, $File);
+      if ($Check) {
+        PosterInvalidateIndex ();
+      }
     }
 
     return $Check;

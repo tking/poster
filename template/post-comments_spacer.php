@@ -1,1 +1,1 @@
-<h2>Comments</h2>
+<h2 class="section-heading">Comments</h2>

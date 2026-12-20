@@ -23,35 +23,34 @@
   {
     $Check = TRUE;
 
-    /* Try to open the file in read/write mode */
-    $Handle = @fopen ($Filename, 'a+');
+    /* Open in c+ mode so truncation happens only after acquiring LOCK_EX */
+    $Handle = @fopen ($Filename, 'c+');
 
-    /* Check the file was opened correctly */
-    if ($Handle != NULL) {
-
-      /* Acquire an exclusive lock on the file */
+    if ($Handle !== FALSE) {
       $Check = flock ($Handle, LOCK_EX);
 
-      /* Truncate the file to 0 bytes */
       if ($Check) {
         $Check = ftruncate ($Handle, 0);
       }
 
-      /* Seek to the beginning of the file */
       if ($Check) {
-        if ((fseek ($Handle, 0, SEEK_SET)) != 0) {
+        if (!rewind ($Handle)) {
           $Check = FALSE;
         }
       }
 
-      /* Write the content to the file */
       if ($Check) {
-        if (!fputs ($Handle, $Content)) {
+        $Content = (string) $Content;
+        $Written = fwrite ($Handle, $Content);
+        if ($Written === FALSE || $Written < strlen ($Content)) {
           $Check = FALSE;
+        }
+        else {
+          fflush ($Handle);
         }
       }
 
-      /* Close the file and release the lock */
+      flock ($Handle, LOCK_UN);
       fclose ($Handle);
     }
     else {

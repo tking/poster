@@ -21,36 +21,27 @@
 
   function ReadPosts ()
   {
-    global $BlogRoot, $DataDir, $PostsOrder;
+    global $PostsOrder, $UserLogin;
 
+    $Index = PosterLoadIndex ();
+    $Now = date ('YmdHis', PosterCurrentTimestamp ());
     $Posts = array ();
 
-    /* Open DataDir for reading */
-    $Content = opendir ($BlogRoot . $DataDir);
-
-    /* Read the contents of DataDir */
-    while ($Item = readdir ($Content)) {
-
-      /* Check whether the item is a post */
-      if (IsPost ($Item)) {
-
-        /* Add the item to the list */
-        $Posts[] = $Item;
+    foreach ($Index['posts'] as $PostId => $Meta) {
+      if ($PostId > $Now) {
+        if (!isset ($UserLogin) || strcmp ($Meta['author'], (string) $UserLogin) !== 0) {
+          continue;
+        }
       }
+      $Posts[] = (string) $PostId;
     }
 
-    /* Close the dir */
-    closedir ($Content);
-
-    /* Check there are posts before sorting */
     if (count ($Posts) > 0) {
-
-      /* Sort posts. Default order is Reverse */
-      if (!strcmp ($PostsOrder, 'Chronological')) {
-        sort ($Posts);
+      if (isset ($PostsOrder) && !strcmp ($PostsOrder, 'Chronological')) {
+        sort ($Posts, SORT_STRING);
       }
       else {
-        rsort ($Posts);
+        rsort ($Posts, SORT_STRING);
       }
     }
 
